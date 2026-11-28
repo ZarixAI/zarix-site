@@ -63,7 +63,7 @@
 <div class="book">
 <h2>What we will cover</h2>
 <ol><li>What is slowing the business down today</li><li>Where you have tried AI or automation</li><li>Whether Zarix AI is the right fit, and what a next step would look like</li></ol>
-<p class="small">About an hour on Google Meet. Times are shown in Toronto time; if you are elsewhere (US, UAE), your local time appears when you pick a slot.</p>
+<p class="small">About an hour on Google Meet. Times are shown in your own time zone.</p>
 <p class="small">Once you book, you get a confirmation email and a calendar invitation with the Meet link.</p>
 </div>
 <div>
@@ -71,7 +71,8 @@
   <div id="zb-pick">
     <p class="step">Step 1 of 2</p>
     <h2>Pick a day and time</h2>
-    <p class="zb-note" id="zb-tznote">Times shown in Toronto time (ET).</p>
+    <p class="zb-note" id="zb-tznote">Times shown in your time zone.</p>
+    <p class="zb-note" id="zb-region" hidden></p>
     <div class="zb-days" id="zb-days" role="group" aria-label="Available days"><p class="zb-note">Loading available times…</p></div>
     <div class="zb-times" id="zb-times" role="group" aria-label="Available times"></div>
   </div>
@@ -147,25 +148,47 @@
   var TZ = "America/Toronto";
   var $ = function (id) { return document.getElementById(id); };
   var slots = [], chosen = null, byDay = {};
-  var localTZ = (Intl.DateTimeFormat().resolvedOptions().timeZone) || TZ;
+  var localTZ = TZ;
+  try { localTZ = Intl.DateTimeFormat().resolvedOptions().timeZone || TZ; new Intl.DateTimeFormat("en-CA", { timeZone: localTZ }); } catch (e) { localTZ = TZ; }
+  // Two sets of times: Canada & US (Toronto hours) and UAE & Gulf (Dubai hours).
+  // Visitors whose clock is UTC+3 to UTC+5:30 get the Gulf set first; they can switch.
+  var REGION_NAME = { na: "Canada & US", gulf: "UAE & Gulf" };
+  var offsetMin = -new Date().getTimezoneOffset();
+  var region = (offsetMin >= 180 && offsetMin <= 330) ? "gulf" : "na";
+  var gulfOn = true;
+  var place = localTZ.split("/").pop().replace(/_/g, " ");
 
-  var fmt = function (iso, opts, tz) { return new Intl.DateTimeFormat("en-CA", Object.assign({ timeZone: tz || TZ }, opts)).format(new Date(iso)); };
+  var fmt = function (iso, opts, tz) { return new Intl.DateTimeFormat("en-CA", Object.assign({ timeZone: tz || localTZ }, opts)).format(new Date(iso)); };
   var dayKey = function (iso) { return fmt(iso, { year: "numeric", month: "2-digit", day: "2-digit" }); };
   var timeLabel = function (iso) { return fmt(iso, { hour: "numeric", minute: "2-digit" }); };
   var longLabel = function (iso) {
-    var s = fmt(iso, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) + " Toronto time";
-    if (localTZ !== TZ) s += " (" + fmt(iso, { weekday: "short", hour: "numeric", minute: "2-digit" }, localTZ) + " your time)";
-    return s;
+    return fmt(iso, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) + " " + place + " time";
   };
-  if (localTZ !== TZ) $("zb-tznote").textContent = "Times shown in Toronto time (ET). Your local time appears when you pick a slot.";
+  $("zb-tznote").textContent = "Times shown in your time zone (" + place + " time).";
+
+  function renderRegion() {
+    var el = $("zb-region");
+    if (!gulfOn) { el.hidden = true; return; }
+    var other = region === "gulf" ? "na" : "gulf";
+    el.hidden = false;
+    el.innerHTML = "Showing times for " + REGION_NAME[region] + '. Not your region? <a href="#book" id="zb-switch">Switch to ' + REGION_NAME[other] + " times</a>";
+  }
+  $("zb-region").addEventListener("click", function (e) {
+    if (!e.target || e.target.id !== "zb-switch") return;
+    e.preventDefault();
+    region = region === "gulf" ? "na" : "gulf";
+    $("zb-times").innerHTML = ""; $("zb-days").innerHTML = '<p class="zb-note">Loading available times…</p>';
+    load();
+  });
 
   function showError(text) { $("zb-days").innerHTML = '<p class="zb-note">' + text + ' You can also <a href="https://calendar.app.google/ZrqDjfhE5EJyYbCB6">book on our calendar page</a>.</p>'; }
 
   function load() {
-    fetch(ENDPOINT + "?action=slots", { method: "GET" })
+    fetch(ENDPOINT + "?action=slots&region=" + region, { method: "GET" })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.ok) throw new Error("unavailable");
+        gulfOn = d.gulfEnabled !== false; region = d.region || region; renderRegion();
         slots = d.slots || []; byDay = {};
         slots.forEach(function (s) { var k = dayKey(s); (byDay[k] = byDay[k] || []).push(s); });
         renderDays();
@@ -214,7 +237,7 @@
     e.preventDefault();
     var f = e.target, msg = $("zb-msg");
     var val = function (n) { var el = f.querySelector('[name="' + n + '"]'); return el ? el.value : ""; };
-    var data = { hp: val("hp"), name: val("name"), email: val("email"), business: val("business"), website: val("website"), fix: val("fix"), phone: val("phone"), slot: chosen };
+    var data = { hp: val("hp"), name: val("name"), email: val("email"), business: val("business"), website: val("website"), fix: val("fix"), phone: val("phone"), slot: chosen, region: region, tz: localTZ };
     if (!data.name.trim() || !data.business.trim() || !data.website.trim()) { msg.className = "zb-msg err"; msg.textContent = ERR.missing_fields; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email.trim())) { msg.className = "zb-msg err"; msg.textContent = ERR.bad_email; return; }
     var btn = $("zb-submit"); btn.disabled = true; btn.textContent = "Booking…"; msg.className = "zb-msg"; msg.textContent = "";
