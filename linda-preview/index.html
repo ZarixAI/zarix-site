@@ -43,7 +43,7 @@
 <script>
 (function () {
   var ENDPOINT = "https://script.google.com/macros/s/AKfycbxfpfzN0v_XS_S-vOSYDPw_YkIdgS9PiOXywtm2uH77btQJQ2es3VHJzvQcF4P6_v9W-A/exec";
-  var GREETING = "Hi, I'm Linda, Zarix AI's virtual assistant. I'm an AI, here to answer questions about Zarix AI and help you book a free mini assessment. What would you like to know?";
+  var GREETING = "Hello, I'm Linda, the AI assistant at Zarix. How can I help you today?";
   var log = document.getElementById("lc-log"), form = document.getElementById("lc-form"), box = document.getElementById("lc-text"), btn = document.getElementById("lc-send");
   var history = [], busy = false;
   function add(role, text, extra) { var d = document.createElement("div"); d.className = "lc-m " + (role === "user" ? "me" : "bot") + (extra ? " " + extra : ""); d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }

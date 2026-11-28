@@ -5,6 +5,7 @@
   var ENDPOINT = "https://script.google.com/macros/s/AKfycbxfpfzN0v_XS_S-vOSYDPw_YkIdgS9PiOXywtm2uH77btQJQ2es3VHJzvQcF4P6_v9W-A/exec";
   var TZ = ""; try { TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
   var history = [];
+  var CID = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   /* groups this chat's turns in the 30-day transcript log */
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- Retrieval over the knowledge base ---------- */
@@ -59,7 +60,7 @@
 
   sugg.innerHTML = SUGGEST.map(function (s) { return '<button type="button">' + s + "</button>"; }).join("");
   function greet() {
-    msg("bot").querySelector(".zc-txt").textContent = "Hi, I'm Linda, Zarix AI's virtual assistant. I'm an AI, here to answer questions about Zarix AI and help you book a free mini assessment. What would you like to know?";
+    msg("bot").querySelector(".zc-txt").textContent = "Hello, I'm Linda, the AI assistant at Zarix. How can I help you today?";
   }
   function open() {
     panel.hidden = false; launch.setAttribute("aria-expanded", "true"); root.classList.add("on"); tease.hidden = true;
@@ -162,7 +163,7 @@
     var d;
     try {
       var r = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ messages: history.slice(-24), tz: TZ }) });
+        body: JSON.stringify({ messages: history.slice(-24), tz: TZ, cid: CID }) });
       d = await r.json();
     } catch (e) { d = null; }
     if (!d || !d.ok || !d.reply) { history.pop(); el.querySelector(".zc-trace").innerHTML = ""; return false; }
