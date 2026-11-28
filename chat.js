@@ -1,11 +1,7 @@
 (function () {
   "use strict";
   var KB = window.ZARIX_KB || [];
-  /* Linda v2: replies come from the Zarix Linda web app (Claude); the search below is only the fallback if it can't be reached. */
-  var ENDPOINT = "https://script.google.com/macros/s/AKfycbxfpfzN0v_XS_S-vOSYDPw_YkIdgS9PiOXywtm2uH77btQJQ2es3VHJzvQcF4P6_v9W-A/exec";
-  var TZ = ""; try { TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
-  var history = [];
-  var CID = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   /* groups this chat's turns in the 30-day transcript log */
+  if (!KB.length) return;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- Retrieval over the knowledge base ---------- */
@@ -48,9 +44,9 @@
       '<button type="button" class="zc-x" aria-label="Close assistant">×</button></header>' +
       '<div class="zc-body" id="zc-body" aria-live="polite"></div>' +
       '<div class="zc-sugg" id="zc-sugg"></div>' +
-      '<form class="zc-form" id="zc-form"><label for="zc-in" class="zc-sr">Your question</label><input id="zc-in" type="text" autocomplete="off" maxlength="300" placeholder="Ask a question or book a free mini assessment">' +
+      '<form class="zc-form" id="zc-form"><label for="zc-in" class="zc-sr">Your question</label><input id="zc-in" type="text" autocomplete="off" maxlength="300" placeholder="Ask about our services, approach or agentic AI">' +
       '<button type="submit" class="zc-send" aria-label="Send">→</button></form>' +
-      '<p class="zc-foot">Linda is an AI and can make mistakes. Please don\'t share health, patient, customer or employee personal information. <a href="privacy.html#assistant">Privacy</a></p>' +
+      '<p class="zc-foot">Linda AI is an automated assistant. She won\'t give advice on your specific situation. Please don\'t share personal information.</p>' +
     '</section>';
   document.body.appendChild(root);
   var launch = root.querySelector(".zc-launch"), panel = root.querySelector(".zc-panel"), body = root.querySelector("#zc-body");
@@ -60,7 +56,7 @@
 
   sugg.innerHTML = SUGGEST.map(function (s) { return '<button type="button">' + s + "</button>"; }).join("");
   function greet() {
-    msg("bot").querySelector(".zc-txt").textContent = "Hello, I'm Linda, the AI assistant at Zarix. How can I help you today?";
+    msg("bot").querySelector(".zc-txt").textContent = "Hello, I'm Linda, Zarix AI's virtual assistant. How may I help you?";
   }
   function open() {
     panel.hidden = false; launch.setAttribute("aria-expanded", "true"); root.classList.add("on"); tease.hidden = true;
@@ -156,29 +152,11 @@
     if (!good || wantsCall(q)) { var s4 = step(el, "act", "Choosing next step"); await wait(300); s4.done("Action: offered a mini assessment"); offerCall(el); }
   }
 
-  /* ---------- Linda v2: the conversation goes to the Zarix Linda web app ---------- */
-  async function askRemote(q, el) {
-    var s1 = step(el, "think", "Linda is thinking");
-    history.push({ role: "user", content: q });
-    var d;
-    try {
-      var r = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ messages: history.slice(-24), tz: TZ, cid: CID }) });
-      d = await r.json();
-    } catch (e) { d = null; }
-    if (!d || !d.ok || !d.reply) { history.pop(); el.querySelector(".zc-trace").innerHTML = ""; return false; }
-    history.push({ role: "assistant", content: d.reply });
-    s1.done("Answered");
-    el.classList.remove("typing");
-    await typeOut(el, d.reply.replace(/\*\*/g, ""));
-    return true;
-  }
-
   async function ask(q) {
     busy = true; form.classList.add("busy"); sugg.hidden = true;
     msg("user", q);
     var el = msg("bot"); el.classList.add("typing");
-    try { if (!(await askRemote(q, el))) await askLocal(q, el); }
+    try { await askLocal(q, el); }
     finally { busy = false; form.classList.remove("busy"); }
   }
 
