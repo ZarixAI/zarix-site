@@ -115,7 +115,7 @@
   function offerCall(el) {
     var box = el.querySelector(".zc-act");
     if (box.childNodes.length) return;
-    box.innerHTML = '<a class="btn btn-gold btn-sm" href="contact.html#book">Book a free mini assessment</a>';
+    box.innerHTML = '<a class="btn btn-gold btn-sm" href="/contact#book">Book a free mini assessment</a>';
   }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, reduce ? 0 : ms); }); }
   function typeOut(el, text) {
