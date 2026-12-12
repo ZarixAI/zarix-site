@@ -2,7 +2,7 @@
 1. No prices anywhere on the site.
 2. No meeting lengths anywhere on the site (no minutes or hours for calls or assessments). Only exception: if a visitor asks how long, the approved answer is "usually 30 minutes or more".
 3. No name or photo of the founder on any page, in schema or in alt text.
-4. Never name Pakistan anywhere on the site.
+4. Name only the locations already on the site (Canada, Toronto, the UAE, Dubai); add no other country or city.
 5. Use the existing colours and fonts in styles.css only; add no new colours or fonts.
 6. One URL style: clean addresses without .html (https://zarix.ai/contact, never /contact.html) in every internal link, canonical tag, schema url, redirect and sitemap entry. The homepage is always "/" (https://zarix.ai/), never index.html.
 7. Every page <title> starts with "Zarix AI".
