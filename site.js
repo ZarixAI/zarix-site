@@ -529,8 +529,8 @@
     var CH = ["Your goal", "What's in the way", "What it's costing you", "How ready you are", "Your next step"];
     var BRIDGE = ["", "Now, what's getting in the way?", "Now let's put a number on it.", "A couple of questions on how ready you are.", "Last step."];
     var S = [
-      { id: "goal", c: 0, q: "If you could improve one number this year, what would it be?", o: ["More enquiries converted into clients", "Faster response to customers", "Lower costs", "More capacity without hiring"] },
-      { id: "wait", c: 1, q: "Where does work most often wait or slip?", o: ["Replying to enquiries", "Handoffs between people", "Waiting for approvals", "Chasing information"] },
+      { id: "goal", c: 0, q: "If you could improve one number this year, what would it be?", o: ["More inquiries converted into clients", "Faster response to customers", "Lower costs", "More capacity without hiring"] },
+      { id: "wait", c: 1, q: "Where does work most often wait or slip?", o: ["Replying to inquiries", "Handoffs between people", "Waiting for approvals", "Chasing information"] },
       { id: "task", c: 1, q: "What's one task you wish your team never had to do again?", text: true },
       { id: "owner", c: 1, q: "How much of the day-to-day still runs through you personally?", o: ["Almost everything", "Most decisions and approvals", "Some areas", "Very little"] },
       { id: "away", c: 1, q: "If a key person were away for two weeks, what would happen?", o: ["Things would stop", "Things would slow down", "Mostly fine", "Fully covered"] },
@@ -630,13 +630,13 @@
       docs: "Write down your top three workflows as they really happen. AI can't improve a process nobody can describe.",
       lead: "Name one person responsible for AI, with a little time set aside each week."
     };
-    var WAITFIX = ["Speed up first replies to enquiries, so fewer leads go cold.", "Smooth the handoffs between people, where work most often stalls.",
+    var WAITFIX = ["Speed up first replies to inquiries, so fewer leads go cold.", "Smooth the handoffs between people, where work most often stalls.",
       "Shorten approval loops with clear limits on who can approve what.", "Put the information your team chases in one place they can search."];
     function result() {
       var sc = { owner: A.owner, away: A.away, docs: A.docs, lead: A.lead === 2 ? 3 : A.lead === 1 ? 1 : 0 };
       var total = sc.owner + sc.away + sc.docs + sc.lead;
       var band, text;
-      if (total <= 4) { band = "Foundations first"; text = "Too much still depends on a few people and on knowledge in their heads. Adding AI tools now would likely automate the confusion. A few basics come first, and they pay off quickly."; }
+      if (total <= 4) { band = "Foundations first"; text = "Too much still depends on a few people and on knowledge in their heads. Adding AI tools now would likely automate the confusion. A few basics come first."; }
       else if (total <= 8) { band = "Ready for a first pilot"; text = "You have enough in place to start with one well-chosen workflow. The key is picking the right one, so the first result is visible and worth building on."; }
       else { band = "Ready to build"; text = "Your processes and ownership look ready for practical AI tools. The value now is in choosing where to start and keeping people in control."; }
       var weakest = ["owner", "away", "docs", "lead"].sort(function (a, b) { return sc[a] - sc[b]; });
@@ -655,10 +655,10 @@
       } else {
         h += '<div class="r-cta"><p>Want to talk it through? A strategy call costs nothing and comes with no obligation.</p><div class="cta-row"><a class="btn btn-gold" href="/contact#book">Book a Free Strategy Call</a><button type="button" class="btn btn-ghost" id="q-restart">Start again</button></div></div>';
       }
-      h += '<p class="small">An indicative check, not an assessment. Nothing has been sent. If you book a strategy call, your result is attached to your enquiry so we can prepare; you can remove it before sending.</p></div>';
+      h += '<p class="small">An indicative check, not an assessment. Nothing has been sent. If you book a strategy call, your result is attached to your inquiry so we can prepare; you can remove it before sending.</p></div>';
       try {
-        var G = ["More enquiries converted", "Faster response to customers", "Lower costs", "More capacity without hiring"];
-        var WT = ["Replying to enquiries", "Handoffs between people", "Approvals", "Chasing information"];
+        var G = ["More inquiries converted", "Faster response to customers", "Lower costs", "More capacity without hiring"];
+        var WT = ["Replying to inquiries", "Handoffs between people", "Approvals", "Chasing information"];
         var RL = ["I decide alone", "I decide with a partner", "Someone else decides"], WH = ["This month", "Within 3 months", "Later this year", "Just exploring"], IV = ["Yes, if the numbers make sense", "Possibly", "Not this year"];
         var summary = "Readiness: " + band +
           (v ? " | Repetitive work: ~" + v.hrs + " h/week, " + money(v.yr, calc.cur) + "/year" : "") +
@@ -685,9 +685,9 @@
   if (sim) {
     var WF = [
       [
-        ["trigger", "Enquiry", "TRIGGER", "New enquiry arrives from the website contact form."],
+        ["trigger", "Inquiry", "TRIGGER", "New inquiry arrives from the website contact form."],
         ["agent", "Understand", "AGENT", "Reads the message: 12-person service firm, wants less manual scheduling."],
-        ["tool", "CRM", "CRM", "No existing record found. New contact created with the enquiry attached."],
+        ["tool", "CRM", "CRM", "No existing record found. New contact created with the inquiry attached."],
         ["agent", "Qualify", "AGENT", "Scores fit against the criteria the business defined: good fit, medium urgency."],
         ["human", "Approve", "OWNER", "Drafted follow-up email is waiting for approval.", "Review the drafted follow-up email"],
         ["action", "Follow up", "ACTION", "Email sent with two call times. CRM updated with notes and next step."]
@@ -941,10 +941,10 @@
     },
     phases: function () {
       var id = "ph" + (++uid);
-      var X = [170, 500, 830], L = ["DIAGNOSE", "DESIGN", "DELIVER"], S = ["Find where value is blocked", "Redesign, then architect", "Build, measure, improve"];
-      var h = '<svg viewBox="0 0 1000 170" role="img" aria-label="Three phases in sequence: diagnose, design and deliver, with a loop back for continuous improvement.">' +
-        '<path id="' + id + '" d="M110 70 L890 70" class="wire"/>' +
-        '<path d="M830 92 C 830 160, 170 160, 170 92" class="wire dashed"/>' +
+      var X = [125, 375, 625, 875], L = ["ASSESS", "MAP", "BUILD", "SUPPORT"], S = ["Find where AI is worth it", "Plan the workflows", "Set up the tools", "Check and improve"];
+      var h = '<svg viewBox="0 0 1000 170" role="img" aria-label="Four stages in sequence: assess, map, build and support, with a loop back for continuous improvement.">' +
+        '<path id="' + id + '" d="M65 70 L935 70" class="wire"/>' +
+        '<path d="M875 92 C 875 160, 125 160, 125 92" class="wire dashed"/>' +
         '<text x="500" y="160" text-anchor="middle" class="lab">continuous improvement</text>';
       X.forEach(function (x, i) {
         h += '<circle cx="' + x + '" cy="70" r="18" class="st-ph" style="--i:' + i + '"/><text x="' + x + '" y="75" text-anchor="middle" class="num">0' + (i + 1) + '</text>' +
@@ -1123,7 +1123,7 @@
     upd();
   }
 
-  /* ---------- Attach AI check result + route enquiries ---------- */
+  /* ---------- Attach AI check result + route inquiries ---------- */
   var chip = document.getElementById("check-chip");
   if (chip) {
     try {
