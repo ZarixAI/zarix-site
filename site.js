@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = true; /* pictures stay still; only what a visitor starts will move */
 
   /* ---------- Mobile navigation ---------- */
   var toggle = document.querySelector(".nav-toggle");
@@ -46,12 +46,16 @@
       tabs.forEach(function (t) { t.classList.toggle("on", t.getAttribute("data-tab") === scenes[n].getAttribute("data-scene")); });
       if (timeEl) timeEl.textContent = scenes[n].getAttribute("data-time");
     };
-    if (reduce) { show(0); seqItems(scenes[0]).forEach(function (el) { el.classList.add("on"); }); return; }
+    var stopped = false;
+    var full = function (k) { stopped = true; show(k); seqItems(scenes[k]).forEach(function (el) { el.classList.add("on"); }); };
+    tabs.forEach(function (t) { t.addEventListener("click", function () { scenes.forEach(function (sc, k) { if (sc.getAttribute("data-scene") === t.getAttribute("data-tab")) full(k); }); }); });
+    if (reduce) { full(0); return; }
     var n = 0, items, i, started = false;
     function run() { show(n); items = seqItems(scenes[n]); i = 0; tick(); }
     function tick() {
+      if (stopped) return;
       if (i < items.length) { items[i].classList.add("on"); var d = seqWait(items[i]); i++; setTimeout(tick, d); }
-      else { setTimeout(function () { items.forEach(function (el) { el.classList.remove("on"); }); n = (n + 1) % scenes.length; setTimeout(run, 600); }, scenes.length > 1 ? 5000 : 7000); }
+      else if (n + 1 < scenes.length) { setTimeout(function () { if (stopped) return; n++; run(); }, 5000); }
     }
     show(0);
     if ("IntersectionObserver" in window) {
@@ -539,11 +543,11 @@
       { id: "lead", c: 3, q: "Is anyone responsible for AI in your business?", o: ["No one", "I am, informally", "A named person with time set aside"] },
       { id: "role", c: 4, q: "Who makes the decision on something like this?", o: ["I decide alone", "I decide with a partner", "Someone else decides"] },
       { id: "when", c: 4, q: "When would you like to act?", o: ["This month", "Within 3 months", "Later this year", "Just exploring"] },
-      { id: "invest", c: 4, q: "If the assessment shows clear opportunities, would you invest in fixing them this year?", o: ["Yes, if the numbers make sense", "Possibly", "Not this year"] }
+      { id: "invest", c: 4, q: "If we find clear opportunities, would you invest in fixing them this year?", o: ["Yes, if the numbers make sense", "Possibly", "Not this year"] }
     ];
     var HRS = [["0–5 hours", 2.5], ["5–10 hours", 7.5], ["10–20 hours", 15], ["20+ hours", 25]];
     var PPL = [["1 person", 1], ["2–3 people", 2.5], ["4–10 people", 7], ["10+ people", 12]];
-    var RATE = { CAD: 35, USD: 25 };
+    var RATE = { CAD: 35, USD: 25, AED: 90 };
     var WEEKS = 48;
     var A = {}, idx = 0;
     var calc = { h: null, p: null, cur: "CAD", rate: RATE.CAD };
@@ -551,7 +555,7 @@
     var chaps = quiz.querySelectorAll(".q-chapters li");
     var prev = quiz.querySelector("#q-prev"), next = quiz.querySelector("#q-next"), nav = quiz.querySelector(".quiz-nav");
     function esc(t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
-    function money(n, cur) { var v = (Math.round(n / 100) * 100).toLocaleString("en-CA"); return (cur === "USD" ? "US$" : "CA$") + v; }
+    function money(n, cur) { var v = (Math.round(n / 100) * 100).toLocaleString("en-CA"); return (cur === "USD" ? "US$" : cur === "AED" ? "AED " : "CA$") + v; }
     function calcVals() {
       if (calc.h === null || calc.p === null) return null;
       var hrs = HRS[calc.h][1] * PPL[calc.p][1];
@@ -592,7 +596,7 @@
           HRS.map(function (x, i) { return '<button type="button" data-i="' + i + '" aria-pressed="' + (calc.h === i) + '">' + x[0] + "</button>"; }).join("") + "</div>" +
           '<p class="calc-k">Number of people doing it</p><div class="calc-row" data-k="p">' +
           PPL.map(function (x, i) { return '<button type="button" data-i="' + i + '" aria-pressed="' + (calc.p === i) + '">' + x[0] + "</button>"; }).join("") + "</div>" +
-          '<div class="calc-rate"><label for="q-rate">Average hourly cost <span class="small">(optional, change it)</span></label><div class="calc-rate-in"><select id="q-cur" aria-label="Currency"><option' + (calc.cur === "CAD" ? " selected" : "") + '>CAD</option><option' + (calc.cur === "USD" ? " selected" : "") + '>USD</option></select><input id="q-rate" type="number" min="1" step="1" inputmode="numeric" value="' + calc.rate + '"></div></div>' +
+          '<div class="calc-rate"><label for="q-rate">Average hourly cost <span class="small">(optional, change it)</span></label><div class="calc-rate-in"><select id="q-cur" aria-label="Currency"><option' + (calc.cur === "CAD" ? " selected" : "") + '>CAD</option><option' + (calc.cur === "USD" ? " selected" : "") + '>USD</option><option' + (calc.cur === "AED" ? " selected" : "") + '>AED</option></select><input id="q-rate" type="number" min="1" step="1" inputmode="numeric" value="' + calc.rate + '"></div></div>' +
           '<p class="calc-out" id="calc-out" aria-live="polite"></p><p class="small">Your estimate, not a promise of savings. Based on ' + WEEKS + ' working weeks a year.</p></div>';
       } else {
         h += radios("q" + idx, st.o, A[st.id]);
@@ -647,15 +651,15 @@
       chaps.forEach(function (li) { li.classList.remove("on"); li.classList.add("done"); });
       nav.hidden = true;
       var h = '<div class="result" aria-live="polite"><p class="q-dim">Your readiness</p><p class="band-name">' + band + '</p><p class="prose">' + text + "</p>";
-      if (v) h += '<div class="r-cost"><span>What repetitive work may be costing you</span><b>' + money(v.yr, calc.cur) + ' a year</b><p>About ' + v.hrs + ' hours a week across your team. Your estimate, not a promise of savings.</p><p>At your estimate, six more months like this is about ' + money(v.yr / 2, calc.cur) + ' in time.</p></div>';
+      if (v) h += '<div class="r-cost"><span>What repetitive work may be costing you</span><b>' + money(v.yr, calc.cur) + ' a year</b><p>About ' + v.hrs + ' hours a week across your team. Your estimate, not a promise of savings.</p></div>';
       h += '<div class="r-fix"><p class="q-dim">Fix first</p><ol><li>' + notes[0] + "</li><li>" + notes[1] + "</li></ol></div>";
       if (A.task) h += '<p class="small">You said you\'d like your team to stop: “' + esc(A.task) + '”. That\'s a good place to start the conversation.</p>';
       if (hot) {
-        h += '<div class="r-cta hot"><p><strong>You\'re ready to act.</strong> Book a free strategy call and we\'ll tell you honestly whether the Full AI Assessment is the right next step for your business.</p><div class="cta-row"><a class="btn btn-gold" href="/contact#book">Book a Free Strategy Call</a><button type="button" class="btn btn-ghost" id="q-restart">Start again</button></div></div>';
+        h += '<div class="r-cta hot"><p>Book a free strategy call and we\'ll tell you honestly whether the Full AI Assessment is the right next step for your business.</p><div class="cta-row"><a class="btn btn-gold" href="/contact#book">Book a Free Strategy Call</a><button type="button" class="btn btn-ghost" id="q-restart">Start again</button></div></div>';
       } else {
-        h += '<div class="r-cta"><p>Want to talk it through? A strategy call costs nothing and comes with no obligation.</p><div class="cta-row"><a class="btn btn-gold" href="/contact#book">Book a Free Strategy Call</a><button type="button" class="btn btn-ghost" id="q-restart">Start again</button></div></div>';
+        h += '<div class="r-cta"><p>Want to talk it through? The free strategy call comes with no obligation.</p><div class="cta-row"><a class="btn btn-gold" href="/contact#book">Book a Free Strategy Call</a><button type="button" class="btn btn-ghost" id="q-restart">Start again</button></div></div>';
       }
-      h += '<p class="small">An indicative check, not an assessment. Nothing has been sent. If you book a strategy call, your result is attached to your inquiry so we can prepare; you can remove it before sending.</p></div>';
+      h += '<p class="small">An indicative check, not an assessment. Nothing has been sent. If you choose to send us a message, your result is attached and you can remove it first.</p></div>';
       try {
         var G = ["More inquiries converted", "Faster response to customers", "Lower costs", "More capacity without hiring"];
         var WT = ["Replying to inquiries", "Handoffs between people", "Approvals", "Chasing information"];
@@ -816,7 +820,7 @@
     function select(w, animate) {
       tabs.forEach(function (b, i) { b.setAttribute("aria-selected", i === w ? "true" : "false"); });
       cur = w;
-      if (animate && !reduce) play(w); else showComplete(w);
+      if (animate && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) play(w); else showComplete(w);
     }
     tabs.forEach(function (b) { b.addEventListener("click", function () { select(Number(b.dataset.w), true); }); });
     document.getElementById("sim-replay").addEventListener("click", function () { select(cur, true); });
@@ -1198,7 +1202,7 @@
   "use strict";
   var svg = document.getElementById("cf-svg");
   if (!svg) return;
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = true; /* pictures stay still; only what a visitor starts will move */
   var NS = "http://www.w3.org/2000/svg";
   function el(tag, a, parent) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); (parent || svg).appendChild(e); return e; }
   var CORE = { x: 340, y: 110 };
@@ -1252,7 +1256,7 @@
 
 /* ---------- Shared motion controller for the "ax" pieces ---------- */
 function axRunner(fig, LOOP, frame, onStatic) {
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = true; /* pictures stay still; only what a visitor starts will move */
   if (reduce) { fig.classList.add("static"); onStatic(); return; }
   var t = 0, last = null, visible = false, paused = false, hover = false, raf = 0;
   var btn = fig.querySelector(".ax-pause");
@@ -1401,7 +1405,7 @@ function axRunner(fig, LOOP, frame, onStatic) {
   var box = document.getElementById("plan-answers");
   if (!box) return;
   var list = box.querySelector(".pa-list"), steps = [].slice.call(box.querySelectorAll(".pa-step"));
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = true; /* pictures stay still; only what a visitor starts will move */
   function fill(n) {
     if (!n) { list.style.setProperty("--pa-fill", "0px"); return; }
     var dot = steps[n - 1].querySelector(".pa-dot"), lr = list.getBoundingClientRect(), dr = dot.getBoundingClientRect();
@@ -1429,7 +1433,7 @@ function axRunner(fig, LOOP, frame, onStatic) {
   var box = document.getElementById("sample-maps");
   if (!box) return;
   var steps = [].slice.call(box.querySelectorAll(".sx-step"));
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = true; /* pictures stay still; only what a visitor starts will move */
   if (reduce || !("IntersectionObserver" in window)) { box.classList.add("static"); steps.forEach(function (s) { s.classList.add("on"); }); return; }
   function update() {
     var trigger = window.innerHeight * 0.72;
@@ -1445,7 +1449,7 @@ function axRunner(fig, LOOP, frame, onStatic) {
   "use strict";
   var list = document.getElementById("wp-get");
   if (!list) return;
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = true; /* pictures stay still; only what a visitor starts will move */
   if (reduce) return; /* keeps the plain 3 x 3 grid */
   list.classList.add("stack");
   var cards = [].slice.call(list.querySelectorAll(".wp-card"));
