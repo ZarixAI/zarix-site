@@ -1502,7 +1502,6 @@ html.has-mouse .xray{display:block}
 .gives-row h3 a,.sim-replay{display:inline-flex;align-items:center;min-height:28px}
 
 /* the assistant is off until Linda goes live: P5 deletes this one line on Dec 30 */
-[data-open-chat],p:has(> [data-open-chat]){display:none!important}
 
 @media (max-width:980px){.cards,.cards.three,.problems.two,.svc-extras.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:720px){
