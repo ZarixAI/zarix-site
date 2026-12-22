@@ -808,17 +808,19 @@ function zxMotion(fig, o) {
       log.appendChild(el);
       log.scrollTop = log.scrollHeight;
       var tx = el.querySelector(".tx");
-      if (!typed) { tx.textContent = text; return Promise.resolve(); }
+      if (!typed) { tx.textContent = text; log.scrollTop = log.scrollHeight; return Promise.resolve(); }
       return new Promise(function (res) {
         var i = 0;
         (function type() {
           if (myRun !== run) return res();
           if (!simSeen) return setTimeout(type, 120);
+          var low = log.scrollHeight - log.scrollTop - log.clientHeight < 40; /* follow the text unless the visitor scrolled up */
           i = Math.min(text.length, i + 3);
           tx.innerHTML = "";
           tx.appendChild(document.createTextNode(text.slice(0, i)));
           if (i < text.length) { var c = document.createElement("span"); c.className = "cur"; tx.appendChild(c); setTimeout(type, 18); }
-          else res();
+          if (low) log.scrollTop = log.scrollHeight;
+          if (i >= text.length) res();
         })();
       });
     }
