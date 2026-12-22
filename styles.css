@@ -1408,3 +1408,24 @@ html.has-mouse .xray{display:block}
 .prog-course{margin-top:24px;padding:24px;border:1px solid var(--line-gold);border-radius:var(--r);background:rgba(207,174,102,.07);display:grid;gap:8px}
 .prog-course h3,.prog-course p{margin:0}.prog-course p:last-child{color:#e3e8f2}
 @media (max-width:860px){.prog{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== Copy release Dec 23 ===== */
+.brand-loc{display:grid;gap:1px}
+.nav-loc{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;color:var(--muted);padding-left:36px;line-height:1.3;white-space:nowrap}
+.hero h1{font-size:clamp(2.1rem,4.1vw,3.1rem)}
+.cta-main{display:grid;gap:10px;justify-items:start}
+.cta-note{color:var(--fg);max-width:48ch}
+@media (max-width:720px){.cta-main .btn{width:100%}}
+.changes-lead{margin-bottom:16px;color:var(--fg);font-size:var(--s1)}
+.steps3 .phase-st{color:var(--fg);font-weight:600;font-size:.95rem}
+.assess-brief{align-items:center}
+.assess-brief .assess-written{margin-top:0}
+.gives-line .gives-row h3{display:flex;align-items:center;gap:14px}
+.gives-line .gives-row h3 a{text-decoration:none}
+.gives-line .gives-row h3 a:hover{color:var(--gold-hi)}
+.gives-line .gives-row{position:relative;grid-template-columns:minmax(230px,.9fr) minmax(0,1.3fr) minmax(0,1.3fr);align-items:center}
+.gives-line .lad-n{flex:none}
+.gives-line .gives-row:not(.gives-head)::before{content:"";position:absolute;left:50px;top:0;bottom:0;width:1px;background:var(--line-gold)}
+.gives-line .gives-row:nth-child(2)::before{top:50%}
+.gives-line .gives-row:last-child::before{bottom:50%}
+@media (max-width:720px){.gives-line .gives-row{grid-template-columns:minmax(0,1fr)}.gives-line .gives-row:not(.gives-head)::before{display:none}}

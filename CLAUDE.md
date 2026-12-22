@@ -1,6 +1,6 @@
 # Website rules for zarix.ai (read before every change)
 1. No prices anywhere on the site.
-2. No meeting lengths anywhere on the site (no minutes or hours for calls or assessments). Only exception: if a visitor asks how long, the approved answer is "usually 30 minutes or more".
+2. No meeting lengths anywhere on the site (no minutes or hours for calls or assessments). Only exceptions, word for word: "The free strategy call is 30 minutes." and "In 30 minutes, find out what your biggest bottleneck is costing you, and whether AI can fix it."
 3. No name or photo of the founder on any page, in schema or in alt text.
 4. Name only the locations already on the site (Canada, Toronto, the UAE, Dubai); add no other country or city.
 5. Use the existing colours and fonts in styles.css only; add no new colours or fonts.
