@@ -1517,9 +1517,9 @@ html.has-mouse .xray{display:block}
   .gives-line .gives-row{padding:16px;gap:10px}
   .ladder.short{gap:10px}.ladder.short .lad-n{width:38px;height:38px}
   .anat-fig .anat-goal{font-size:18px}
-  .anat-fig .anat-sub{display:none}.anat-fig text{font-size:17px}
+  .anat-fig text.anat-sub{font-size:17px}.anat-fig text{font-size:17px}
   .wp-tr{padding:14px}
-  .orchestra figcaption{display:none}
+  .orchestra figcaption{padding-bottom:6px}
   .receive li{padding:10px 0}
   .principles li{padding:14px 0}
   .faq > div{padding:14px 0}
@@ -1586,3 +1586,26 @@ html.has-mouse .xray{display:block}
 }
 @media (prefers-reduced-motion:reduce){.ax-pause,.mv-bar{display:none}.pre{transform:none}}
 .sim-log .ln .who{white-space:nowrap}.sim-log .ln{grid-template-columns:44px 76px minmax(0,1fr)}
+/* Dec 22: six moving pictures back, finished state first */
+.fixhint{margin-top:10px;font-size:.875rem}
+.fixable + .mv-bar + .fixhint{margin-top:-24px;max-width:calc(100% - 110px)}
+.anat-fig text.anat-sub{fill:var(--muted)}
+.sprawl-stage{margin-top:14px}.sprawl-stage .mv-bar{position:absolute;right:max(20px,9%);bottom:8px;margin:0;z-index:2}
+.sprawl-stage .hero-field{opacity:1}
+.sprawl-hint{bottom:18px}
+.plan-answers .pa-step p{opacity:.72}.plan-answers .pa-step.on p{opacity:1}
+.plan-answers .mv-bar{margin-top:14px}
+.svc > .plan-answers{margin-top:clamp(28px,4vw,48px)}
+#sample-maps .sx-panel{opacity:1;transform:none}
+#sample-maps .sx-flat{padding:0;border:0;background:none}
+#sample-maps .wk{transition:opacity .6s,border-color .6s,background-color .6s}
+#sample-maps .walking .wk:not(.lit){opacity:.5}
+#sample-maps .walking .wk.now{border-color:var(--gold)}
+#sample-maps .walking .wp-tr.wk.now{background-color:rgba(207,174,102,.10)}
+.sx-list .sx-arrow{height:46px}
+@media (max-width:600px){.steps4 li{grid-template-columns:minmax(0,1fr)}.steps4 .n{grid-row:auto;padding-top:0}.steps4 li p{grid-column:auto}}
+.wp-card:not(.go) .wp-bar i{transition:none}
+.sx-dot{flex:none}.plan-answers .pa-step p{font-weight:500}
+@media (max-width:640px){.sprawl-hint{display:none}}
+@media (prefers-reduced-motion:reduce){.fixable + .mv-bar + .fixhint,.sprawl-hint{display:none}}
+.wp-get.stack .wp-gh{min-height:24px}.wp-get.stack .wp-st-ok .ax-ic{width:14px;height:14px}
