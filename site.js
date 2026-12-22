@@ -1,6 +1,46 @@
+/* ---------- Shared motion control: pictures show their finished state first, then play.
+   They move only while on screen, and anything that loops has a Pause button.
+   If the visitor's device asks for less motion, the finished picture stays still. ---------- */
+var zxReduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function zxMotion(fig, o) {
+  o = o || {};
+  if (zxReduce) return { pause: function () {} };
+  var visible = false, paused = false, live = null, btn = null;
+  function sync() {
+    var go = visible && !paused;
+    if (go === live) return;
+    live = go;
+    fig.classList.toggle("mv-stop", !go);
+    [].slice.call(fig.querySelectorAll("svg")).forEach(function (s) { if (s.pauseAnimations) { if (go) s.unpauseAnimations(); else s.pauseAnimations(); } });
+    if (go && o.on) o.on();
+    if (!go && o.off) o.off();
+  }
+  function setPaused(v) {
+    paused = v; fig.classList.toggle("paused", v);
+    if (btn) btn.setAttribute("aria-pressed", v ? "true" : "false");
+    sync();
+  }
+  if (o.button !== false) {
+    btn = fig.querySelector(".ax-pause");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button"; btn.className = "ax-pause"; btn.setAttribute("aria-pressed", "false");
+      btn.innerHTML = '<span class="p-on"><svg class="ax-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6v12M15 6v12"/></svg>Pause</span><span class="p-off"><svg class="ax-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg>Play</span>';
+      var bar = o.bar || fig.querySelector(".ax-bar");
+      if (!bar) { bar = document.createElement("div"); bar.className = "mv-bar"; fig.appendChild(bar); }
+      bar.appendChild(btn);
+    }
+    btn.addEventListener("click", function (e) { e.stopPropagation(); setPaused(!paused); });
+  }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) { visible = es[es.length - 1].isIntersecting; sync(); }, { threshold: o.threshold || Math.min(0.4, 0.4 * window.innerHeight / Math.max(1, fig.offsetHeight)) }).observe(fig);
+  } else { visible = true; sync(); }
+  return { pause: function () { setPaused(true); } };
+}
+
 (function () {
   "use strict";
-  var reduce = true; /* pictures stay still; only what a visitor starts will move */
+  var reduce = zxReduce;
 
   /* ---------- Mobile navigation ---------- */
   var toggle = document.querySelector(".nav-toggle");
@@ -37,30 +77,45 @@
     return 1200;
   };
   document.querySelectorAll("[data-seq]").forEach(function (fig) {
-    var scenes = fig.hasAttribute("data-scenes") ? [].slice.call(fig.querySelectorAll("[data-scene]")) : [fig];
+    var multi = fig.hasAttribute("data-scenes");
+    var scenes = multi ? [].slice.call(fig.querySelectorAll("[data-scene]")) : [fig];
     var tabs = [].slice.call(fig.querySelectorAll("[data-tab]"));
     var timeEl = fig.querySelector(".cb-time");
     var show = function (n) {
-      if (!fig.hasAttribute("data-scenes")) return;
+      if (!multi) return;
       scenes.forEach(function (sc, k) { sc.classList.toggle("active", k === n); });
       tabs.forEach(function (t) { t.classList.toggle("on", t.getAttribute("data-tab") === scenes[n].getAttribute("data-scene")); });
       if (timeEl) timeEl.textContent = scenes[n].getAttribute("data-time");
     };
-    var stopped = false;
-    var full = function (k) { stopped = true; show(k); seqItems(scenes[k]).forEach(function (el) { el.classList.add("on"); }); };
-    tabs.forEach(function (t) { t.addEventListener("click", function () { scenes.forEach(function (sc, k) { if (sc.getAttribute("data-scene") === t.getAttribute("data-tab")) full(k); }); }); });
-    if (reduce) { full(0); return; }
-    var n = 0, items, i, started = false;
-    function run() { show(n); items = seqItems(scenes[n]); i = 0; tick(); }
-    function tick() {
-      if (stopped) return;
-      if (i < items.length) { items[i].classList.add("on"); var d = seqWait(items[i]); i++; setTimeout(tick, d); }
-      else if (n + 1 < scenes.length) { setTimeout(function () { if (stopped) return; n++; run(); }, 5000); }
+    var n = 0, items = [], i = 0, left = 0, last = null, raf = 0, ctl = null;
+    var full = function (k) {
+      n = k; show(k); items = seqItems(scenes[k]); i = items.length;
+      items.forEach(function (el) { el.classList.add("on"); });
+    };
+    var begin = function (k) {
+      n = k; show(k); items = seqItems(scenes[k]);
+      items.forEach(function (el, x) { el.classList.toggle("on", x === 0); });
+      i = 1; left = items.length ? seqWait(items[0]) : 1000;
+    };
+    /* the finished picture is there from the start; playing begins after a short look at it */
+    full(0); left = 1800;
+    var first = true;
+    function tick(now) {
+      if (last !== null) left -= Math.min(now - last, 100);
+      last = now;
+      if (left <= 0) {
+        if (i < items.length) { items[i].classList.add("on"); left = seqWait(items[i]); i++; if (i === items.length) left = multi ? 5000 : 6000; }
+        else { begin(first ? n : (n + 1) % scenes.length); first = false; }
+      }
+      raf = requestAnimationFrame(tick);
     }
-    show(0);
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (es, ob) { if (es[0].isIntersecting && !started) { started = true; ob.disconnect(); run(); } }, { threshold: 0.25 }).observe(fig);
-    } else { run(); }
+    ctl = zxMotion(fig, {
+      on: function () { last = null; raf = requestAnimationFrame(tick); },
+      off: function () { cancelAnimationFrame(raf); }
+    });
+    tabs.forEach(function (t) { t.addEventListener("click", function () {
+      scenes.forEach(function (sc, k) { if (sc.getAttribute("data-scene") === t.getAttribute("data-tab")) { full(k); left = 4500; first = true; } });
+    }); });
   });
   var y = document.getElementById("year");
   if (y) y.textContent = new Date().getFullYear();
@@ -81,11 +136,11 @@
     var nodes = [
       { id: "cust", label: "Customer", x: .15, y: .22 },
       { id: "agent", label: "AI Agent", x: .45, y: .24, kind: "agent" },
-      { id: "crm", label: "CRM", x: .80, y: .17 },
-      { id: "kb", label: "Knowledge Base", x: .22, y: .55 },
+      { id: "crm", label: "Customer Records", x: .80, y: .17 },
+      { id: "kb", label: "Your Knowledge", x: .22, y: .55 },
       { id: "wf", label: "Workflow", x: .62, y: .50 },
       { id: "human", label: "Human Approval", x: .38, y: .80, kind: "human" },
-      { id: "sys", label: "Business System", x: .84, y: .62 },
+      { id: "sys", label: "Your Systems", x: .84, y: .62 },
       { id: "act", label: "Action", x: .74, y: .86, kind: "action" }
     ];
     var byId = {}; nodes.forEach(function (n) { byId[n.id] = n; });
@@ -100,12 +155,12 @@
     // A single request that travels the full path, with a pause at human approval
     var route = [
       ["cust", "agent", "Customer request received"],
-      ["agent", "kb", "Agent retrieving policy from knowledge base"],
-      ["kb", "agent", "Context returned to agent"],
-      ["agent", "crm", "Customer record checked in CRM"],
+      ["agent", "kb", "Agent looks up your policy"],
+      ["kb", "agent", "Policy found"],
+      ["agent", "crm", "Agent checks the customer's record"],
       ["crm", "wf", "Workflow started"],
       ["wf", "human", "Paused for human approval", 1],
-      ["human", "sys", "Approved · updating business system"],
+      ["human", "sys", "Approved · updating your systems"],
       ["sys", "act", "Action complete"]
     ];
     var J = { leg: 0, t: 0, hold: 0 };
@@ -178,7 +233,7 @@
       var activeId = J.t >= 1 ? leg[1] : null;
 
       // nodes
-      var fs = Math.max(10, Math.round(unit * 0.026));
+      var fs = Math.max(12, Math.round(unit * 0.026));
       ctx.font = "500 " + fs + "px 'IBM Plex Mono', ui-monospace, monospace";
       ctx.textAlign = "center"; ctx.textBaseline = "top";
       nodes.forEach(function (n, i) {
@@ -206,16 +261,21 @@
         }
         ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.32, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = n.kind === "human" ? C.goldHi : C.text;
-        ctx.fillText(n.label, p.x, p.y + r * 1.5 + 4);
+        var half = ctx.measureText(n.label).width / 2 + 8;
+        ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "#0a1226"; ctx.strokeText(n.label, Math.max(half, Math.min(W - half, p.x)), p.y + r * 1.5 + 4);
+        ctx.fillText(n.label, Math.max(half, Math.min(W - half, p.x)), p.y + r * 1.5 + 4);
       });
     }
-    function tick() {
-      time++;
-      parts.forEach(function (p) { p.t += p.s; if (p.t > 1) p.t -= 1; });
+    var lastTick = 0;
+    function tick(now) {
+      /* same speed on every screen, whatever its refresh rate */
+      var k = lastTick ? Math.min(3, (now - lastTick) / 16.67) : 1; lastTick = now;
+      time += k;
+      parts.forEach(function (p) { p.t += p.s * k; if (p.t > 1) p.t -= 1; });
       if (J.t < 1) {
-        J.t += 0.012;
+        J.t += 0.012 * k;
         if (J.t >= 1) { J.t = 1; J.hold = route[J.leg][3] ? 130 : (J.leg === route.length - 1 ? 110 : 26); }
-      } else if (--J.hold <= 0) {
+      } else if ((J.hold -= k) <= 0) {
         J.leg = (J.leg + 1) % route.length; J.t = 0; setStatus(J.leg);
       }
       draw();
@@ -226,17 +286,10 @@
     size(); draw();
     if (window.ResizeObserver) new ResizeObserver(function () { size(); draw(); }).observe(cv);
     else window.addEventListener("resize", function () { size(); draw(); });
-    if (!reduce) {
-      if (window.IntersectionObserver) {
-        new IntersectionObserver(function (en) {
-          en.forEach(function (x) {
-            if (x.isIntersecting && !raf) raf = requestAnimationFrame(tick);
-            else if (!x.isIntersecting && raf) { cancelAnimationFrame(raf); raf = null; }
-          });
-        }).observe(cv);
-      } else { raf = requestAnimationFrame(tick); }
-    }
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { draw(); });
+    zxMotion(cv.closest("figure"), {
+      on: function () { if (!raf) raf = requestAnimationFrame(tick); },
+      off: function () { if (raf) { cancelAnimationFrame(raf); raf = null; } }
+    });    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { draw(); });
   }
 
 
@@ -470,7 +523,7 @@
       }); }
       addEdges(spec.before, "b"); addEdges(spec.after, "a");
       var pulse = el("circle", { r: 2.6, class: "fx-pulse", opacity: 0 }, svg);
-      var st = { t: 0, target: 0, raf: null, pt: 0, li: li };
+      var st = { t: 1, target: 1, raf: null, pt: 0, li: li, live: false, timer: 0 };
       function draw() {
         var e = ease(st.t);
         for (var k in N) {
@@ -492,40 +545,50 @@
         li.classList.toggle("is-fixed", e > .55);
         // a request travelling the fixed path
         if (st.t >= 1 && spec.path) {
-          st.pt = (st.pt + 0.012) % 1;
+          st.pt = (st.pt + 0.006 * (st.k || 1)) % 1;
           var seg = (spec.path.length - 1) * st.pt, i = Math.floor(seg), f = seg - i;
           var A = N[spec.path[i]], B = N[spec.path[i + 1]];
           pulse.setAttribute("cx", (A.x + (B.x - A.x) * f).toFixed(1)); pulse.setAttribute("cy", (A.y + (B.y - A.y) * f).toFixed(1));
           pulse.setAttribute("opacity", "1");
         } else pulse.setAttribute("opacity", "0");
       }
-      function loop() {
+      function loop(now) {
+        st.k = st.lt ? Math.min(3, (now - st.lt) / 16.67) : 1; st.lt = now;
         var d = st.target - st.t;
-        if (Math.abs(d) > 0.001) st.t += Math.sign(d) * Math.min(Math.abs(d), reduce ? 1 : 0.028);
+        if (Math.abs(d) > 0.001) st.t += Math.sign(d) * Math.min(Math.abs(d), reduce ? 1 : 0.028 * st.k);
         draw();
-        if (st.t !== st.target || (st.t >= 1 && !reduce)) st.raf = requestAnimationFrame(loop); else st.raf = null;
+        if (st.t !== st.target || (st.t >= 1 && st.live)) st.raf = requestAnimationFrame(loop); else st.raf = null;
       }
       st.go = function (v) { st.target = v; if (!st.raf) st.raf = requestAnimationFrame(loop); };
+      /* shows the "before" for a moment, then the work rearranges itself into the "after" */
+      st.replay = function () { if (reduce) return; clearTimeout(st.timer); st.go(0); st.timer = setTimeout(function () { st.go(1); }, 2600); };
+      st.run = function (v) { st.live = v; clearInterval(st.again); if (v) { st.go(st.target); st.again = setInterval(function () { if (st.seen) st.replay(); }, 11000); } else { clearTimeout(st.timer); st.go(1); } };
       draw();
       return st;
     }
-    var touch = window.matchMedia && window.matchMedia("(hover: none)").matches;
+    var fixes = [], fixList = document.querySelector(".fixable");
     fixCards.forEach(function (li) {
       var st = build(li); if (!st) return;
-      li.addEventListener("mouseenter", function () { st.go(1); });
-      li.addEventListener("mouseleave", function () { st.go(0); });
-      li.addEventListener("focus", function () { st.go(1); });
-      li.addEventListener("blur", function () { st.go(0); });
-      li.addEventListener("click", function () { if (touch) st.go(st.target ? 0 : 1); });
-      if (touch && window.IntersectionObserver) {
-        new IntersectionObserver(function (en, ob) {
-          en.forEach(function (x) { if (x.isIntersecting) { setTimeout(function () { st.go(1); }, 700); ob.disconnect(); } });
-        }, { threshold: 0.7 }).observe(li);
+      fixes.push(st);
+      li.addEventListener("mouseenter", function () { st.replay(); });
+      li.addEventListener("click", function () { st.replay(); });
+      li.addEventListener("focus", function () { if (li.matches(":focus-visible")) st.replay(); });
+      if (window.IntersectionObserver && !reduce) {
+        var shown = false;
+        new IntersectionObserver(function (en) {
+          var v = en[en.length - 1].isIntersecting;
+          st.seen = v;
+          if (v && !shown) { shown = true; setTimeout(function () { if (st.live) st.replay(); }, 1400); }
+        }, { threshold: 0.6 }).observe(li);
       }
     });
-    var hint = document.querySelector(".fixhint");
-    if (hint && touch) hint.textContent = "Tap a card to see it before and after.";
-  }
+    var fixBox = document.createElement("div"); fixBox.className = "mv-bar";
+    fixList.parentNode.insertBefore(fixBox, fixList.nextSibling);
+    zxMotion(fixList, {
+      bar: fixBox, threshold: 0.05,
+      on: function () { fixes.forEach(function (st) { st.run(true); }); },
+      off: function () { fixes.forEach(function (st) { st.run(false); }); }
+    });  }
 
   /* ---------- 3-minute AI check ---------- */
   var quiz = document.getElementById("quiz");
@@ -691,10 +754,10 @@
       [
         ["trigger", "Inquiry", "TRIGGER", "New inquiry arrives from the website contact form."],
         ["agent", "Understand", "AGENT", "Reads the message: 12-person service firm, wants less manual scheduling."],
-        ["tool", "CRM", "CRM", "No existing record found. New contact created with the inquiry attached."],
+        ["tool", "Records", "RECORDS", "No existing customer record found. New contact created with the inquiry attached."],
         ["agent", "Qualify", "AGENT", "Scores fit against the criteria the business defined: good fit, medium urgency."],
         ["human", "Approve", "OWNER", "Drafted follow-up email is waiting for approval.", "Review the drafted follow-up email"],
-        ["action", "Follow up", "ACTION", "Email sent with two call times. CRM updated with notes and next step."]
+        ["action", "Follow up", "ACTION", "Email sent with two call times. Customer record updated with notes and next step."]
       ],
       [
         ["trigger", "Question", "TRIGGER", "Customer asks to move a booking and get a refund."],
@@ -728,7 +791,7 @@
     var gateT = document.getElementById("sim-gate-t");
     var gateBar = gate.querySelector(".sim-gate-bar");
     var stEl = document.getElementById("sim-status");
-    var cur = 0, run = 0, gateResolve = null, gateTimer = null, revised = false;
+    var cur = 0, run = 0, gateResolve = null, revised = false;
     var GLYPH = { trigger: "IN", agent: "AI", tool: "SYS", guard: "!", human: "YOU", action: "OUT" };
 
     function status(cls, txt) { stEl.className = "sim-status " + cls; stEl.querySelector("span").textContent = txt; }
@@ -751,6 +814,7 @@
         var i = 0;
         (function type() {
           if (myRun !== run) return res();
+          if (!simSeen) return setTimeout(type, 120);
           i = Math.min(text.length, i + 3);
           tx.innerHTML = "";
           tx.appendChild(document.createTextNode(text.slice(0, i)));
@@ -759,7 +823,17 @@
         })();
       });
     }
-    function wait(ms, myRun) { return new Promise(function (r) { setTimeout(function () { r(myRun === run); }, ms); }); }
+    var simSeen = true;
+    function wait(ms, myRun) {
+      return new Promise(function (r) {
+        var left = ms, then = performance.now();
+        (function f() {
+          if (myRun !== run) return r(false);
+          var now = performance.now(); if (simSeen) left -= now - then; then = now;
+          if (left <= 0) r(true); else setTimeout(f, Math.min(60, left));
+        })();
+      });
+    }
     function setStep(i, total) {
       var lis = track.children;
       for (var k = 0; k < lis.length; k++) {
@@ -769,16 +843,17 @@
       track.style.setProperty("--p", Math.max(0, Math.min(1, i / (total - 1))));
     }
     function openGate(text, myRun) {
-      gateT.textContent = text; gate.hidden = false;
+      gateT.textContent = text; gate.hidden = false; log.style.paddingBottom = gate.offsetHeight + 14 + "px"; log.scrollTop = log.scrollHeight;
       gateBar.classList.remove("go"); void gateBar.offsetWidth;
       gateBar.style.setProperty("--t", "7s"); gateBar.classList.add("go");
       return new Promise(function (res) {
-        gateResolve = function (choice) { clearTimeout(gateTimer); gate.hidden = true; gateResolve = null; res(choice); };
-        gateTimer = setTimeout(function () { if (gateResolve && myRun === run) gateResolve("auto"); }, 7000);
+        var mine = gateResolve = function (choice) { gate.hidden = true; log.style.paddingBottom = ""; gateResolve = null; res(choice); };
+        /* counts only while the picture is on screen */
+        wait(7000, myRun).then(function (ok) { if (ok && gateResolve === mine) mine("auto"); });
       });
     }
     function showComplete(w) {
-      run++; buildTrack(w); log.innerHTML = ""; gate.hidden = true;
+      run++; buildTrack(w); log.innerHTML = ""; gate.hidden = true; log.style.paddingBottom = "";
       var steps = WF[w];
       steps.forEach(function (s, i) { addLine(s[0], s[2], s[3], stamp(i), false); if (s[0] === "human") addLine("human", s[2], "Approved.", stamp(i) , false); });
       addLine("done", "DONE", "Workflow complete. Every step recorded.", stamp(steps.length), false);
@@ -787,7 +862,7 @@
     }
     async function play(w) {
       var myRun = ++run; cur = w; revised = false;
-      buildTrack(w); log.innerHTML = ""; gate.hidden = true; clearTimeout(gateTimer);
+      buildTrack(w); log.innerHTML = ""; gate.hidden = true; log.style.paddingBottom = ""; gateResolve = null;
       var steps = WF[w];
       status("run", "Running");
       for (var i = 0; i < steps.length; i++) {
@@ -801,14 +876,14 @@
           var choice = await openGate(s[4], myRun);
           if (myRun !== run) return;
           if (choice === "revise") {
-            await addLine("human", s[2], "Sent back with a note: make it shorter.", stamp(i), true, myRun);
+            await addLine("human", s[2], "Sent back with a note: please check this again.", stamp(i), true, myRun);
             if (!(await wait(500, myRun))) return;
             await addLine("agent", "AGENT", "Revised and resubmitted for approval.", stamp(i), true, myRun);
             status("wait", "Waiting for a person");
             choice = await openGate(s[4], myRun);
             if (myRun !== run) return;
           }
-          await addLine("human", s[2], choice === "auto" ? "Approved (demo auto-approval)." : "Approved.", stamp(i), true, myRun);
+          await addLine("human", s[2], choice === "auto" ? "Approved (this example continues by itself)." : "Approved.", stamp(i), true, myRun);
           status("run", "Running");
         }
       }
@@ -820,7 +895,7 @@
     function select(w, animate) {
       tabs.forEach(function (b, i) { b.setAttribute("aria-selected", i === w ? "true" : "false"); });
       cur = w;
-      if (animate && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) play(w); else showComplete(w);
+      if (animate && !reduce) play(w); else showComplete(w);
     }
     tabs.forEach(function (b) { b.addEventListener("click", function () { select(Number(b.dataset.w), true); }); });
     document.getElementById("sim-replay").addEventListener("click", function () { select(cur, true); });
@@ -829,10 +904,10 @@
     showComplete(0);
     if (!reduce && window.IntersectionObserver) {
       var seen = false;
-      new IntersectionObserver(function (en, ob) {
-        en.forEach(function (x) { if (x.isIntersecting && !seen) { seen = true; ob.disconnect(); play(0); } });
-      }, { threshold: 0.35 }).observe(sim);
-    }
+      new IntersectionObserver(function (en) {
+        simSeen = en[en.length - 1].isIntersecting; sim.classList.toggle("off", !simSeen);
+        if (simSeen && !seen) { seen = true; var at = run; setTimeout(function () { if (run === at) play(0); }, 1500); }
+      }, { threshold: 0.3 }).observe(sim);    }
   }
 
   /* ---------- Agent anatomy loop ---------- */
@@ -846,15 +921,17 @@
       sts.forEach(function (g, k) { g.classList.toggle("on", k === i); });
       items.forEach(function (li, k) { li.classList.toggle("on", k === i); });
     }
-    if (reduce) { if (anat.pauseAnimations) anat.pauseAnimations(); mark(0); }
+    mark(0);
+    if (reduce) { if (anat.pauseAnimations) anat.pauseAnimations(); }
     else {
-      (function loop() {
+      var araf = 0, spin = function () {
         var t = anat.getCurrentTime ? anat.getCurrentTime() : 0;
         mark(Math.floor(((t % 8) / 2) + 0.5) % 4);
-        requestAnimationFrame(loop);
-      })();
-    }
-  }
+        araf = requestAnimationFrame(spin);
+      };
+      if (anat.pauseAnimations) anat.pauseAnimations();
+      zxMotion(anat.closest("figure"), { on: function () { araf = requestAnimationFrame(spin); }, off: function () { cancelAnimationFrame(araf); } });
+    }  }
 
   /* ---------- Scroll reveal (only below the first screen) ---------- */
   if (!reduce && window.IntersectionObserver) {
@@ -873,17 +950,20 @@
     });
   }
 
+  var vpa = document.querySelector(".vpa");
+  if (vpa && !reduce && window.IntersectionObserver) new IntersectionObserver(function (en) { vpa.classList.toggle("in", en[en.length - 1].isIntersecting); }, { threshold: 0.3 }).observe(vpa);
+
   /* ---------- Page visuals (services, how we work) ---------- */
   var uid = 0;
   var VIZ = {
     opps: function () {
       var pts = [[.18,.30],[.30,.55],[.42,.22],[.25,.78],[.55,.40],[.62,.18],[.38,.66],[.48,.58],[.70,.35],[.80,.82,1],[.66,.74,2],[.86,.64,3]];
       var X = function (v) { return 60 + v * 330; }, Y = function (v) { return 240 - v * 210; };
-      var h = '<svg viewBox="0 0 420 280" role="img" aria-label="Opportunity map: workflows plotted by business value and ease of delivery, with the top three highlighted as priorities.">' +
+      var h = '<svg viewBox="0 0 420 280" role="img" aria-label="Opportunity map: each dot is one opportunity, placed by how much it is worth and how easy it is to do. The best three are numbered to do first.">' +
         '<rect x="' + X(.6) + '" y="' + Y(1) + '" width="' + (X(1) - X(.6)) + '" height="' + (Y(.55) - Y(1)) + '" rx="10" class="zone"/>' +
-        '<text x="' + (X(1) - 8) + '" y="' + (Y(1) + 18) + '" text-anchor="end" class="lab g">PRIORITY</text>' +
+        '<text x="' + (X(1) - 8) + '" y="' + (Y(1) - 8) + '" text-anchor="end" class="lab g">Do first</text>' +
         '<line x1="60" y1="240" x2="400" y2="240" class="axis"/><line x1="60" y1="240" x2="60" y2="22" class="axis"/>' +
-        '<text x="66" y="26" class="lab">VALUE</text><text x="400" y="262" text-anchor="end" class="lab">EASE OF DELIVERY →</text>' +
+        '<text x="66" y="22" class="lab">Worth more ↑</text><text x="400" y="262" text-anchor="end" class="lab">Easier to do →</text>' +
         '<rect x="60" y="22" width="2" height="218" class="scan"/>';
       pts.forEach(function (p, i) {
         if (p[2]) {
@@ -897,9 +977,9 @@
     },
     blueprint: function () {
       var id = "bp" + (++uid);
-      var N = { t: [44, 150, "Trigger"], a: [175, 150, "Agent"], k: [110, 52, "Knowledge"], c: [240, 52, "CRM"], r: [175, 250, "Rules"], h: [300, 150, "Approval"], o: [382, 150, "Outcome"] };
+      var N = { t: [44, 150, "Request"], a: [165, 150, "AI step"], k: [100, 52, "Knowledge"], c: [240, 52, "Client list"], r: [165, 246, "Rules"], h: [285, 150, "You approve"], o: [382, 150, "Result"] };
       var E = [["t","a"],["a","k"],["a","c"],["a","r"],["a","h"],["h","o"]];
-      var h = '<svg viewBox="0 0 420 290" role="img" aria-label="System design: a trigger reaches an agent that uses knowledge, CRM and business rules, passes an approval point, then produces an outcome.">' +
+      var h = '<svg viewBox="0 0 420 290" role="img" aria-label="A workflow plan: a request reaches an AI step that uses your knowledge, client list and rules, waits for your approval, then produces a result.">' +
         '<defs><pattern id="' + id + '" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" class="grid"/></pattern></defs>' +
         '<rect width="420" height="290" fill="url(#' + id + ')"/>';
       E.forEach(function (e, i) {
@@ -911,128 +991,159 @@
         var n = N[k];
         if (k === "h") h += '<g class="pop" style="--i:' + (i + 3) + '"><rect x="' + (n[0] - 13) + '" y="' + (n[1] - 13) + '" width="26" height="26" transform="rotate(45 ' + n[0] + ' ' + n[1] + ')" class="node-g"/></g>';
         else h += '<circle cx="' + n[0] + '" cy="' + n[1] + '" r="' + (k === "a" ? 20 : 12) + '" class="pop ' + (k === "a" ? "node-a" : "node") + '" style="--i:' + (i + 3) + '"/>';
-        h += '<text x="' + n[0] + '" y="' + (n[1] + (k === "k" || k === "c" ? -22 : (k === "a" ? 36 : 30))) + '" text-anchor="middle" class="lab' + (k === "h" ? " g" : "") + '">' + n[2] + '</text>';
+        h += '<text x="' + (k === "a" ? n[0] - 8 : n[0]) + '" y="' + (n[1] + (k === "k" || k === "c" ? -22 : (k === "h" ? -28 : (k === "a" ? 52 : 30)))) + '" text-anchor="' + (k === "a" ? "end" : "middle") + '" class="lab' + (k === "h" ? " g" : "") + '">' + n[2] + '</text>';
       });
       return h + '</svg>';
     },
     orch: function () {
       var id = "or" + (++uid);
-      var hub = [210, 150], S = [[70, 95, "Sales"], [70, 215, "Support"], [350, 95, "Operations"], [350, 215, "Finance"]];
-      var h = '<svg viewBox="0 0 420 280" role="img" aria-label="An orchestrator agent coordinating sales, support, operations and finance agents, with the business owner overseeing it.">';
+      var hub = [210, 150], S = [[72, 95, "Automations"], [72, 215, "AI steps"], [348, 95, "Assistants"], [348, 215, "Partners"]];
+      var h = '<svg viewBox="0 0 420 280" role="img" aria-label="Zarix AI in the middle, connecting simple automations, knowledge assistants, AI steps and specialist partners, all built from the plan you approved.">';
       h += '<path id="' + id + 'o" d="M210 46 L210 128" class="wire g"/>';
       S.forEach(function (s, i) { h += '<path id="' + id + i + '" d="M' + hub[0] + ' ' + hub[1] + ' L' + s[0] + ' ' + s[1] + '" class="wire"/>'; });
       S.forEach(function (s, i) {
-        h += '<circle r="3.5" class="pulse"><animateMotion dur="2.8s" begin="' + (i * .7) + 's" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#' + id + i + '"/></animateMotion></circle>';
-        h += '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="13" class="node blink" style="--i:' + i + '"/><text x="' + s[0] + '" y="' + (s[1] + 30) + '" text-anchor="middle" class="lab">' + s[2] + '</text>';
+        h += '<circle r="3.5" class="pulse"><animateMotion dur="2.8s" begin="-' + (i * .7) + 's" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#' + id + i + '"/></animateMotion></circle>';
+        h += '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="13" class="node blink" style="--i:' + i + '"/><text x="' + s[0] + '" y="' + (s[1] + (s[1] < 150 ? -22 : 32)) + '" text-anchor="middle" class="lab">' + s[2] + '</text>';
       });
       h += '<circle r="3.5" class="pulse g"><animateMotion dur="3.2s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#' + id + 'o"/></animateMotion></circle>';
-      h += '<circle cx="210" cy="150" r="34" class="halo"/><circle cx="210" cy="150" r="22" class="node-a"/><text x="210" y="196" text-anchor="middle" class="lab">Orchestrator</text>';
-      h += '<rect x="196" y="22" width="28" height="28" transform="rotate(45 210 36)" class="node-g"/><text x="246" y="41" class="lab g">Owner</text>';
+      h += '<circle cx="210" cy="150" r="34" class="halo"/><circle cx="210" cy="150" r="22" class="node-a"/><text x="210" y="204" text-anchor="middle" class="lab">Zarix AI</text>';
+      h += '<rect x="196" y="22" width="28" height="28" transform="rotate(45 210 36)" class="node-g"/><text x="240" y="41" class="lab g">Approved plan</text>';
       return h + '</svg>';
     },
     adopt: function () {
       var P = [[110,140],[60,90],[70,200],[160,70],[170,215],[230,130],[240,40],[290,200],[300,95],[350,160],[370,60],[380,230],[200,260],[30,140]];
       var c = P[0], E = [];
       P.forEach(function (p, i) { P.forEach(function (q, j) { if (j > i && Math.hypot(p[0]-q[0], p[1]-q[1]) < 110) E.push([i, j]); }); });
-      var h = '<svg viewBox="0 0 420 280" role="img" aria-label="A team network where adoption spreads outward from one confident user.">';
+      var h = '<svg viewBox="0 0 420 280" role="img" aria-label="Your tools at the center, connected to everyone on your team. A regular check spreads out from the tools to each person.">';
       E.forEach(function (e) { h += '<line x1="' + P[e[0]][0] + '" y1="' + P[e[0]][1] + '" x2="' + P[e[1]][0] + '" y2="' + P[e[1]][1] + '" class="wire"/>'; });
       P.forEach(function (p, i) {
         var d = Math.hypot(p[0]-c[0], p[1]-c[1]) / 300 * 2.6;
         h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === 0 ? 12 : 9) + '" class="person' + (i === 0 ? " champ" : "") + '" style="--d:' + d.toFixed(2) + 's"/>';
       });
-      h += '<text x="' + c[0] + '" y="' + (c[1] + 30) + '" text-anchor="middle" class="lab g">Champion</text>';
+      h += '<text x="' + c[0] + '" y="' + (c[1] + 32) + '" text-anchor="middle" class="lab g">Your tools</text>';
+      h += '<text x="300" y="24" text-anchor="middle" class="lab">Your team</text>';
       return h + '</svg>';
     },
     phases: function () {
-      var id = "ph" + (++uid);
-      var X = [125, 375, 625, 875], L = ["ASSESS", "MAP", "BUILD", "SUPPORT"], S = ["Find where AI is worth it", "Plan the workflows", "Set up the tools", "Check and improve"];
-      var h = '<svg viewBox="0 0 1000 170" role="img" aria-label="Four stages in sequence: assess, map, build and support, with a loop back for continuous improvement.">' +
-        '<path id="' + id + '" d="M65 70 L935 70" class="wire"/>' +
-        '<path d="M875 92 C 875 160, 125 160, 125 92" class="wire dashed"/>' +
-        '<text x="500" y="160" text-anchor="middle" class="lab">continuous improvement</text>';
-      X.forEach(function (x, i) {
-        h += '<circle cx="' + x + '" cy="70" r="18" class="st-ph" style="--i:' + i + '"/><text x="' + x + '" y="75" text-anchor="middle" class="num">0' + (i + 1) + '</text>' +
-             '<text x="' + x + '" y="34" text-anchor="middle" class="lab big">' + L[i] + '</text><text x="' + x + '" y="114" text-anchor="middle" class="lab">' + S[i] + '</text>';
-      });
-      h += '<circle r="6" class="pulse g"><animateMotion dur="9s" repeatCount="indefinite"><mpath href="#' + id + '"/></animateMotion></circle>';
+      var id = "ph" + (++uid), L = ["ASSESS", "MAP", "BUILD", "SUPPORT"], S = ["Find where AI is worth it", "Plan the workflows", "Set up the tools", "Check and improve"];
+      var alt = 'role="img" aria-label="Four stages in sequence: assess, map, build and support, with a loop back for continuous improvement."';
+      /* the light rests at each stage, then moves on; where each stage sits along the line */
+      var K = narrow() ? [.033, .344, .656, .967] : [.069, .356, .644, .931];
+      var h, i, dot = '<circle r="6" class="pulse g"><animateMotion dur="12s" repeatCount="indefinite" calcMode="linear" keyPoints="' + [K[0], K[0], K[1], K[1], K[2], K[2], K[3], K[3]].join(";") + '" keyTimes="0;.083;.25;.333;.5;.583;.75;1"><mpath href="#' + id + '"/></animateMotion></circle>';
+      if (narrow()) {
+        h = '<svg viewBox="0 0 330 398" ' + alt + '><path id="' + id + '" d="M70 34 L70 336" class="wire"/>' +
+          '<path d="M70 350 C 70 398, 12 398, 12 320 L 12 90 C 12 44, 30 44, 46 44" class="wire dashed"/><path d="M39 39 L46 44 L39 49" class="wire"/>' + dot;
+        for (i = 0; i < 4; i++) {
+          var y = 44 + i * 94;
+          h += '<circle cx="70" cy="' + y + '" r="20" class="st-ph" style="--i:' + i + '"/><text x="70" y="' + (y + 5) + '" text-anchor="middle" class="num">0' + (i + 1) + '</text>' +
+            '<text x="106" y="' + (y - 3) + '" class="lab big">' + L[i] + '</text><text x="106" y="' + (y + 18) + '" class="lab">' + S[i] + '</text>';
+        }
+        h += '<text x="86" y="388" class="lab">continuous improvement</text>';
+      } else {
+        var X = [125, 375, 625, 875];
+        h = '<svg viewBox="0 0 1000 176" ' + alt + '><path id="' + id + '" d="M65 70 L935 70" class="wire"/>' +
+          '<path d="M875 122 C 875 172, 125 172, 125 122" class="wire dashed"/><path d="M120 129 L125 122 L130 129" class="wire"/>' +
+          '<text x="500" y="150" text-anchor="middle" class="lab">continuous improvement</text>' + dot;
+        X.forEach(function (x, k) {
+          h += '<circle cx="' + x + '" cy="70" r="18" class="st-ph" style="--i:' + k + '"/><text x="' + x + '" y="75" text-anchor="middle" class="num">0' + (k + 1) + '</text>' +
+            '<text x="' + x + '" y="34" text-anchor="middle" class="lab big">' + L[k] + '</text><text x="' + x + '" y="114" text-anchor="middle" class="lab">' + S[k] + '</text>';
+        });
+      }
       return h + '</svg>';
     },
     gate: function () {
-      return '<svg viewBox="0 0 1000 150" role="img" aria-label="Agent actions flowing toward business systems. Routine actions pass the approval gate; high-impact actions stop until a person approves them.">' +
-        '<line x1="40" y1="90" x2="960" y2="90" class="wire"/>' +
-        '<text x="40" y="128" class="lab">AGENT ACTIONS</text><text x="960" y="128" text-anchor="end" class="lab">BUSINESS SYSTEMS</text>' +
-        '<line x1="560" y1="60" x2="560" y2="120" class="post"/><line x1="580" y1="60" x2="580" y2="120" class="post"/>' +
-        '<rect x="558" y="18" width="24" height="24" transform="rotate(45 570 30)" class="node-g gate-p"/>' +
-        '<text x="600" y="36" class="lab g">Human approval</text>' +
-        '<g class="tokens"></g><text x="570" y="66" text-anchor="middle" class="ok" opacity="0">✓</text></svg>';
+      var alt = 'role="img" aria-label="Agent actions flowing toward business systems. Routine actions pass the approval gate; high-impact actions stop until a person approves them."';
+      var s = narrow(), G = s ? GATE.s : GATE.w, y = G.y, x = G.g;
+      return '<svg viewBox="0 0 ' + G.w + ' ' + G.h + '" ' + alt + '>' +
+        '<line x1="' + G.x0 + '" y1="' + y + '" x2="' + G.x1 + '" y2="' + y + '" class="wire"/>' +
+        '<text x="' + G.x0 + '" y="' + (y + 44) + '" class="lab">' + "AI ACTIONS" + '</text><text x="' + G.x1 + '" y="' + (y + 44) + '" text-anchor="end" class="lab">' + "YOUR SYSTEMS" + '</text>' +
+        '<line x1="' + (x - 10) + '" y1="' + (y - 28) + '" x2="' + (x - 10) + '" y2="' + (y + 28) + '" class="post"/><line x1="' + (x + 10) + '" y1="' + (y - 28) + '" x2="' + (x + 10) + '" y2="' + (y + 28) + '" class="post"/>' +
+        '<rect x="' + (x - 12) + '" y="18" width="24" height="24" transform="rotate(45 ' + x + ' 30)" class="node-g gate-p"/>' +
+        '<text x="' + (x + 28) + '" y="35" class="lab g">Human approval</text>' +
+        '<g class="tokens"></g><text x="' + x + '" y="' + (y - 18) + '" text-anchor="middle" class="ok" opacity="0">✓</text></svg>';
     }
   };
+  var GATE = { w: { w: 1000, h: 150, y: 90, x0: 40, x1: 960, g: 570, v: 2.2, every: 1100 }, s: { w: 330, h: 160, y: 96, x0: 14, x1: 316, g: 165, v: 0.7, every: 1500 } };
+  function narrow() { return !!(window.matchMedia && window.matchMedia("(max-width: 900px)").matches); }
 
   function startGate(fig) {
     var svg = fig.querySelector("svg"), g = svg.querySelector(".tokens"), ok = svg.querySelector(".ok"), post = svg.querySelector(".gate-p");
-    var NS = "http://www.w3.org/2000/svg";
-    var seq = [0, 0, 1, 0, 1, 0, 0, 1], k = 0, toks = [], last = 0, hold = null, running = false, raf2 = null;
-    function spawn() {
+    var NS = "http://www.w3.org/2000/svg", G = narrow() ? GATE.s : GATE.w;
+    var seq = [0, 0, 1, 0, 1, 0, 0, 1], k = 0, toks = [], prev = 0, since = 0, hold = 0, running = false, raf2 = null, stop = G.g - 22;
+    /* routine work stays on the line and keeps moving; high-impact work steps up to the gate and waits there */
+    function place(t) {
+      var d = Math.abs(t.x - stop), up = t.high && d < 60 ? 24 * Math.min(1, (60 - d) / 30) : 0;
+      t.el.setAttribute("cx", t.x); t.el.setAttribute("cy", G.y - up);
+    }
+    function add(x, high) {
       var c = document.createElementNS(NS, "circle");
-      var high = seq[k++ % seq.length] === 1;
-      c.setAttribute("r", high ? 8 : 6); c.setAttribute("cy", 90);
+      c.setAttribute("r", high ? 8 : 6);
       c.setAttribute("class", high ? "tok g" : "tok");
-      g.appendChild(c); toks.push({ el: c, x: 40, high: high, waited: false });
+      var t = { el: c, x: x, high: high, waited: x > G.g };
+      g.appendChild(c); toks.push(t); place(t);
     }
-    if (reduce) {
-      [[200, 0], [380, 0], [548, 1], [760, 0]].forEach(function (t) {
-        var c = document.createElementNS(NS, "circle");
-        c.setAttribute("r", t[1] ? 8 : 6); c.setAttribute("cy", 90); c.setAttribute("cx", t[0]);
-        c.setAttribute("class", t[1] ? "tok g" : "tok"); g.appendChild(c);
-      });
-      return;
-    }
+    /* a full picture from the first moment: work passing, one action waiting at the gate */
+    [.8, .3].forEach(function (f, i) { add(i ? stop : G.x0 + (G.x1 - G.x0) * f, !!i); });
+    [.36, .18].forEach(function (f) { add(G.x0 + (G.x1 - G.x0) * f, false); });
+    if (reduce) return null;
     function step(ts) {
       if (!running) return;
-      if (ts - last > 1100) { spawn(); last = ts; }
-      var blocked = false;
-      toks.forEach(function (t) {
-        if (t.high && !t.waited && t.x >= 548) {
-          t.x = 548;
-          if (!hold) { hold = ts; post.classList.add("on"); }
-          if (ts - hold > 1500) { ok.setAttribute("opacity", "1"); }
-          if (ts - hold > 2100) { t.waited = true; hold = null; post.classList.remove("on"); ok.setAttribute("opacity", "0"); }
-          blocked = true;
+      var dt = prev ? Math.min(50, ts - prev) : 16, go = G.v * dt / 16.67, lead = null; prev = ts; since += dt;
+      if (since >= G.every) { since = 0; add(G.x0, seq[k++ % seq.length] === 1); }
+      var held = toks.filter(function (t) { return t.high && !t.waited && t.x >= stop; })[0];
+      if (held) {
+        hold += dt; post.classList.add("on");
+        if (hold > 1500) ok.setAttribute("opacity", "1");
+        /* approved: it rejoins the line when there is a gap */
+        if (hold > 2100 && !toks.some(function (t) { return !t.high && Math.abs(t.x - stop) < 24; })) {
+          held.waited = true; hold = 0; post.classList.remove("on"); ok.setAttribute("opacity", "0");
         }
+      }
+      toks.forEach(function (t) {
+        if (t.high && !t.waited) { t.x = Math.max(t.x, Math.min(t.x + go, lead ? lead.x - 22 : stop)); lead = t; }
+        else t.x += go;
+        place(t);
+        t.el.setAttribute("opacity", t.x > G.x1 - 40 ? Math.max(0, (G.x1 - t.x) / 40) : 1);
       });
-      toks.forEach(function (t, i) {
-        if (t.high && !t.waited && t.x >= 548) return;
-        var ahead = toks[i - 1];
-        var next = t.x + 2.2;
-        if (ahead && ahead.x - next < 26) next = ahead.x - 26;
-        t.x = Math.max(t.x, next);
-        t.el.setAttribute("cx", t.x);
-        t.el.setAttribute("opacity", t.x > 920 ? Math.max(0, (960 - t.x) / 40) : 1);
-      });
-      toks = toks.filter(function (t) { if (t.x > 960) { t.el.remove(); return false; } return true; });
+      toks = toks.filter(function (t) { if (t.x > G.x1) { t.el.remove(); return false; } return true; });
       raf2 = requestAnimationFrame(step);
     }
     return {
-      on: function () { if (!running) { running = true; raf2 = requestAnimationFrame(step); } },
+      on: function () { if (!running) { running = true; prev = 0; raf2 = requestAnimationFrame(step); } },
       off: function () { running = false; if (raf2) cancelAnimationFrame(raf2); }
     };
   }
 
+  /* words inside a picture never show smaller than 12px, whatever size the picture is drawn at */
+  function fitWords(svg) {
+    var vb = svg.viewBox.baseVal, w = svg.getBoundingClientRect().width;
+    if (w && vb && vb.width) svg.style.setProperty("--vf", Math.max(14, 12.6 * vb.width / w).toFixed(1) + "px");
+  }
   document.querySelectorAll(".viz[data-viz]").forEach(function (fig) {
-    var make = VIZ[fig.getAttribute("data-viz")];
+    var name = fig.getAttribute("data-viz"), make = VIZ[name];
     if (!make) return;
-    fig.insertAdjacentHTML("afterbegin", make());
-    var svg = fig.querySelector("svg");
-    var ctl = fig.getAttribute("data-viz") === "gate" ? startGate(fig) : null;
-    if (reduce) { if (svg.pauseAnimations) svg.pauseAnimations(); return; }
-    if (window.IntersectionObserver) {
-      new IntersectionObserver(function (en) {
-        en.forEach(function (x) {
-          if (x.isIntersecting) { fig.classList.add("play"); if (ctl) ctl.on(); }
-          else if (ctl) ctl.off();
-        });
-      }, { threshold: 0.2 }).observe(fig);
-    } else { fig.classList.add("play"); if (ctl) ctl.on(); }
+    var ctl = null, on = false, timer = 0;
+    function draw() {
+      if (ctl) ctl.off();
+      var old = fig.querySelector(":scope > svg"); if (old) old.remove();
+      fig.insertAdjacentHTML("afterbegin", make());
+      var svg = fig.querySelector(":scope > svg");
+      fitWords(svg);
+      ctl = name === "gate" ? startGate(fig) : null;
+      if (svg.pauseAnimations && !on) svg.pauseAnimations();
+      if (ctl && on) ctl.on();
+    }
+    draw();
+    var wasNarrow = narrow();
+    function resized() {
+      if (narrow() !== wasNarrow) { wasNarrow = narrow(); if (name === "gate" || name === "phases") draw(); }
+      fitWords(fig.querySelector(":scope > svg"));
+    }
+    if (window.ResizeObserver) new ResizeObserver(resized).observe(fig); else window.addEventListener("resize", resized);
+    zxMotion(fig, {
+      on: function () { on = true; if (ctl) ctl.on(); clearTimeout(timer); timer = setTimeout(function () { fig.classList.add("play"); }, 1200); },
+      off: function () { on = false; if (ctl) ctl.off(); clearTimeout(timer); }
+    });
   });
 
   /* ---------- Approach finder ---------- */
@@ -1202,26 +1313,26 @@
   "use strict";
   var svg = document.getElementById("cf-svg");
   if (!svg) return;
-  var reduce = true; /* pictures stay still; only what a visitor starts will move */
+  var reduce = zxReduce;
   var NS = "http://www.w3.org/2000/svg";
   function el(tag, a, parent) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); (parent || svg).appendChild(e); return e; }
   var CORE = { x: 340, y: 110 };
-  var glow = el("circle", { cx: CORE.x, cy: CORE.y, r: 46, fill: "rgba(207,174,102,.10)" });
-  el("circle", { cx: CORE.x, cy: CORE.y, r: 42, fill: "#0e1a34", stroke: "#ecd49a", "stroke-width": 1.6 });
-  var ring = el("circle", { cx: CORE.x, cy: CORE.y, r: 42, fill: "none", stroke: "#ecd49a", "stroke-width": 1.2, opacity: 0 });
+  var glow = el("circle", { cx: CORE.x, cy: CORE.y, r: 60, fill: "rgba(207,174,102,.10)" });
+  el("circle", { cx: CORE.x, cy: CORE.y, r: 54, fill: "#0e1a34", stroke: "#ecd49a", "stroke-width": 1.6 });
+  var ring = el("circle", { cx: CORE.x, cy: CORE.y, r: 54, fill: "none", stroke: "#ecd49a", "stroke-width": 1.2, opacity: 0 });
   var t1 = el("text", { x: CORE.x, y: CORE.y - 2, "text-anchor": "middle", "class": "cf-core" }); t1.textContent = "COMPANY";
-  var t2 = el("text", { x: CORE.x, y: CORE.y + 13, "text-anchor": "middle", "class": "cf-core" }); t2.textContent = "BRAIN";
+  var t2 = el("text", { x: CORE.x, y: CORE.y + 17, "text-anchor": "middle", "class": "cf-core" }); t2.textContent = "BRAIN";
   // kinds: doc (page with lines), mail (envelope), note (sticky)
-  var ITEMS = [["doc", "Policies", 30, 26], ["mail", "Old emails", 22, 98], ["note", "Notes", 40, 170], ["doc", "Price list", 140, 30], ["mail", "Supplier emails", 128, 168], ["note", "How-tos", 150, 100]];
+  var ITEMS = [["doc", "Policies", 36, 22], ["mail", "Old emails", 36, 96], ["note", "Notes", 36, 164], ["doc", "Pricing rules", 150, 30], ["mail", "Answers", 150, 168], ["note", "Processes", 165, 100]];
   var items = ITEMS.map(function (it) {
     var g = el("g", {});
     if (it[0] === "doc") { el("rect", { x: -9, y: -12, width: 18, height: 24, rx: 2, fill: "#0e1a34", stroke: "#53c6e0", "stroke-width": 1.3 }, g); [-5, 0, 5].forEach(function (y) { el("line", { x1: -5, y1: y, x2: 5, y2: y, stroke: "#53c6e0", "stroke-opacity": .7 }, g); }); }
     else if (it[0] === "mail") { el("rect", { x: -12, y: -8, width: 24, height: 16, rx: 2, fill: "#0e1a34", stroke: "#53c6e0", "stroke-width": 1.3 }, g); el("path", { d: "M -12,-8 L 0,2 L 12,-8", fill: "none", stroke: "#53c6e0", "stroke-width": 1.2 }, g); }
     else { el("rect", { x: -10, y: -10, width: 20, height: 20, rx: 2, fill: "#0e1a34", stroke: "#cfae66", "stroke-width": 1.3 }, g); el("line", { x1: -5, y1: -2, x2: 5, y2: -2, stroke: "#cfae66" }, g); el("line", { x1: -5, y1: 3, x2: 3, y2: 3, stroke: "#cfae66" }, g); }
-    var lab = el("text", { x: 0, y: 26, "text-anchor": "middle", "class": "cf-lab" }, g); lab.textContent = it[1];
+    var lab = el("text", { x: 0, y: 32, "text-anchor": "middle", "class": "cf-lab" }, g); lab.textContent = it[1];
     return { g: g, lab: lab, x: it[2] + 20, y: it[3] + 10 };
   });
-  var LOOP = 7000;
+  var LOOP = 8500;
   function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function ease(v) { v = clamp(v); return v < .5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2; }
   function frame(t) {
@@ -1229,54 +1340,39 @@
     items.forEach(function (it, k) {
       var st = .4 + k * .55, p = (s - st) / 1.4, e = ease(p);
       var x = it.x + (CORE.x - it.x) * e, y = it.y + (CORE.y - it.y) * e;
-      var op = s > 6.3 ? clamp((s - 6.3) / .6) : p < .55 ? 1 : 1 - clamp((p - .55) / .3);
+      var op = s > 6.3 ? .55 + .45 * clamp((s - 6.3) / .6) : p < .55 ? 1 : 1 - clamp((p - .55) / .3);
       var sc = 1 - .85 * clamp((p - .4) / .5);
-      if (s > 6.3) { x = it.x; y = it.y; sc = 1; }
+      if (s > 6.3) { x = it.x; y = it.y; sc = 1; } else if (p >= 1) { x = it.x; y = it.y; sc = 1; op = .55 * clamp((p - 1) / .3); }
       if (p >= 1 && s <= 6.3) absorbed++;
       it.g.setAttribute("transform", "translate(" + x.toFixed(1) + "," + y.toFixed(1) + ") scale(" + sc.toFixed(3) + ")");
       it.g.setAttribute("opacity", op.toFixed(3));
-      it.lab.setAttribute("opacity", s > 6.3 ? 1 : (1 - clamp((p - .25) / .25)).toFixed(3));
+      it.lab.setAttribute("opacity", s > 6.3 || p >= 1 ? 1 : (1 - clamp((p - .02) / .12)).toFixed(3));
     });
-    glow.setAttribute("r", (48 + absorbed * 3).toFixed(1));
+    glow.setAttribute("r", (60 + absorbed * 3).toFixed(1));
     glow.setAttribute("fill", "rgba(207,174,102," + (.08 + absorbed * .035).toFixed(3) + ")");
     var rp = (s % 1.2) / 1.2;
-    ring.setAttribute("r", (42 + rp * 16).toFixed(1));
+    ring.setAttribute("r", (54 + rp * 16).toFixed(1));
     ring.setAttribute("opacity", absorbed ? (.6 * (1 - rp)).toFixed(3) : 0);
   }
-  if (reduce) { items.forEach(function (it) { it.g.setAttribute("transform", "translate(" + it.x + "," + it.y + ")"); }); glow.setAttribute("r", 52); glow.setAttribute("fill", "rgba(207,174,102,.22)"); return; }
-  var start = null, running = false, raf = 0;
-  function tick(now) { if (start === null) start = now; frame((now - start) % LOOP); raf = requestAnimationFrame(tick); }
-  frame(0);
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(function (es) { es.forEach(function (e) {
-      if (e.isIntersecting && !running) { running = true; raf = requestAnimationFrame(tick); }
-      else if (!e.isIntersecting && running) { running = false; cancelAnimationFrame(raf); } }); }).observe(svg);
-  } else { running = true; raf = requestAnimationFrame(tick); }
-})();
+  /* the finished picture: everything around one glowing core */
+  function still() { items.forEach(function (it) { it.g.setAttribute("transform", "translate(" + it.x + "," + it.y + ")"); }); glow.setAttribute("r", 70); glow.setAttribute("fill", "rgba(207,174,102,.22)"); }
+  still();
+  if (reduce) return;
+  var t = -1500, last = null, raf = 0;
+  function tick(now) { if (last !== null) t += Math.min(now - last, 100); last = now; if (t >= LOOP) t = 0; if (t >= 0) frame(t); raf = requestAnimationFrame(tick); }
+  zxMotion(svg.closest("figure"), { on: function () { last = null; raf = requestAnimationFrame(tick); }, off: function () { cancelAnimationFrame(raf); } });})();
 
 /* ---------- Shared motion controller for the "ax" pieces ---------- */
-function axRunner(fig, LOOP, frame, onStatic) {
-  var reduce = true; /* pictures stay still; only what a visitor starts will move */
-  if (reduce) { fig.classList.add("static"); onStatic(); return; }
-  var t = 0, last = null, visible = false, paused = false, hover = false, raf = 0;
-  var btn = fig.querySelector(".ax-pause");
-  function setPaused(v) { paused = v; fig.classList.toggle("paused", paused); if (btn) btn.setAttribute("aria-pressed", paused ? "true" : "false"); }
-  if (btn) btn.addEventListener("click", function (e) { e.stopPropagation(); setPaused(!paused); });
-  fig.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") hover = true; });
-  fig.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hover = false; });
-  fig.addEventListener("click", function (e) { if (e.target.closest(".ax-pause")) return; if (!matchMedia("(hover: hover)").matches) setPaused(!paused); });
+function axRunner(fig, LOOP, frame, onStatic, startAt) {
+  if (zxReduce) { fig.classList.add("static"); onStatic(); return; }
+  var t = startAt || 0, last = null, raf = 0;
   function tick(now) {
-    if (last !== null && !paused && !hover) t = (t + Math.min(now - last, 100)) % LOOP;
+    if (last !== null) t = (t + Math.min(now - last, 100)) % LOOP;
     last = now; frame(t); raf = requestAnimationFrame(tick);
   }
-  frame(0);
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(function (es) { es.forEach(function (e) {
-      if (e.isIntersecting && !visible) { visible = true; last = null; raf = requestAnimationFrame(tick); }
-      else if (!e.isIntersecting && visible) { visible = false; cancelAnimationFrame(raf); } }); }, { threshold: .15 }).observe(fig);
-  } else { raf = requestAnimationFrame(tick); }
+  frame(t);
+  zxMotion(fig, { on: function () { last = null; raf = requestAnimationFrame(tick); }, off: function () { cancelAnimationFrame(raf); } });
 }
-
 /* ---------- Clone Your Brain: knowledge becomes a system ---------- */
 (function () {
   "use strict";
@@ -1347,8 +1443,8 @@ function axRunner(fig, LOOP, frame, onStatic) {
     lastT = ms; var s = ms / 1000;
     cards.forEach(function (c, i) { c.classList.toggle("on", s >= .2 + i * .35); });
     var shown = 0;
-    nodes.forEach(function (n, i) { var at = i === 10 ? 5.3 : 3.0 + i * .22; var v = cl((s - at) / .4); n.setAttribute("opacity", v.toFixed(2)); if (v > 0) shown++; });
-    lines.forEach(function (L) { var at = Math.max(L.e[0] === 10 || L.e[1] === 10 ? 5.3 : 0, 3.0 + Math.max(L.e[0] % 10, L.e[1] % 10) * .22); L.l.setAttribute("opacity", (cl((s - at) / .5) * .55).toFixed(2)); });
+    nodes.forEach(function (n, i) { var at = i === 10 ? 5.3 : 3.0 + i * .22; var v = cl((s - at) / .4); n.setAttribute("opacity", Math.max(.2, v).toFixed(2)); if (v > 0) shown++; });
+    lines.forEach(function (L) { var at = Math.max(L.e[0] === 10 || L.e[1] === 10 ? 5.3 : 0, 3.0 + Math.max(L.e[0] % 10, L.e[1] % 10) * .22); L.l.setAttribute("opacity", Math.max(.12, cl((s - at) / .5) * .55).toFixed(2)); });
     var formed = s >= 5.6;
     core.classList.toggle("formed", formed);
     glow.setAttribute("opacity", formed ? (.35 + .2 * Math.sin(s * 2.4)).toFixed(2) : 0);
@@ -1376,11 +1472,11 @@ function axRunner(fig, LOOP, frame, onStatic) {
     pills.forEach(function (p) { p.classList.toggle("on", +p.getAttribute("data-s") === sc); });
   }
   layout();
-  axRunner(fig, 14500, frame, function () {
+  axRunner(fig, 18500, frame, function () {
     frame(13000);
     parts.forEach(function (q) { q.c.setAttribute("opacity", 0); });
     agents.forEach(function (a) { a.classList.remove("typing"); });
-  });
+  }, 12200);
 })();
 
 /* ---------- Home: how a workflow changes ---------- */
@@ -1396,7 +1492,7 @@ function axRunner(fig, LOOP, frame, onStatic) {
     scenes.forEach(function (x) { x.classList.toggle("on", +x.getAttribute("data-s") === n); });
     caps.forEach(function (x) { x.classList.toggle("on", +x.getAttribute("data-s") === n); });
   }
-  axRunner(fig, 14000, frame, function () { scenes.forEach(function (x) { x.classList.add("on"); }); });
+  axRunner(fig, 14000, frame, function () { scenes.forEach(function (x) { x.classList.add("on"); }); }, 10000);
 })();
 
 /* ---------- Services: What your Workflow Plan answers (lights up on scroll) ---------- */
@@ -1405,7 +1501,7 @@ function axRunner(fig, LOOP, frame, onStatic) {
   var box = document.getElementById("plan-answers");
   if (!box) return;
   var list = box.querySelector(".pa-list"), steps = [].slice.call(box.querySelectorAll(".pa-step"));
-  var reduce = true; /* pictures stay still; only what a visitor starts will move */
+  var reduce = zxReduce;
   function fill(n) {
     if (!n) { list.style.setProperty("--pa-fill", "0px"); return; }
     var dot = steps[n - 1].querySelector(".pa-dot"), lr = list.getBoundingClientRect(), dr = dot.getBoundingClientRect();
@@ -1433,7 +1529,7 @@ function axRunner(fig, LOOP, frame, onStatic) {
   var box = document.getElementById("sample-maps");
   if (!box) return;
   var steps = [].slice.call(box.querySelectorAll(".sx-step"));
-  var reduce = true; /* pictures stay still; only what a visitor starts will move */
+  var reduce = zxReduce;
   if (reduce || !("IntersectionObserver" in window)) { box.classList.add("static"); steps.forEach(function (s) { s.classList.add("on"); }); return; }
   function update() {
     var trigger = window.innerHeight * 0.72;
@@ -1449,7 +1545,7 @@ function axRunner(fig, LOOP, frame, onStatic) {
   "use strict";
   var list = document.getElementById("wp-get");
   if (!list) return;
-  var reduce = true; /* pictures stay still; only what a visitor starts will move */
+  var reduce = zxReduce;
   if (reduce) return; /* keeps the plain 3 x 3 grid */
   list.classList.add("stack");
   var cards = [].slice.call(list.querySelectorAll(".wp-card"));
