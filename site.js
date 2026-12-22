@@ -934,7 +934,7 @@ function zxMotion(fig, o) {
 
   /* ---------- Scroll reveal (only below the first screen) ---------- */
   if (!reduce && window.IntersectionObserver) {
-    var sel = ".assess, .ladder li, .band-head, .problems li, .pull, .vpa-step, .answers, .contrast, .sim, .examples li, .cap, .compare-col, .closing, .who > div, .ready-band, .faq > div, .final > *, .steps3 li, .anat-fig, .anat-list, .bounds li, .table-wrap, .principles li, .qa section, .svc, .founder";
+    var sel = ".assess, .ladder li, .band-head, .problems li, .pull, .vpa-step, .answers, .contrast, .sim, .examples li, .cards li, .steps4 li, .cap, .compare-col, .closing, .who > div, .ready-band, .faq > div, .final > *, .steps3 li, .anat-fig, .anat-list, .bounds li, .table-wrap, .principles li, .qa section, .svc, .founder";
     var els = Array.prototype.slice.call(document.querySelectorAll(sel));
     var vh = window.innerHeight || 800;
     var io = new IntersectionObserver(function (en) {
