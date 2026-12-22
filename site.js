@@ -651,7 +651,7 @@
       h += '<div class="r-fix"><p class="q-dim">Fix first</p><ol><li>' + notes[0] + "</li><li>" + notes[1] + "</li></ol></div>";
       if (A.task) h += '<p class="small">You said you\'d like your team to stop: “' + esc(A.task) + '”. That\'s a good place to start the conversation.</p>';
       if (hot) {
-        h += '<div class="r-cta hot"><p><strong>You\'re ready to act.</strong> Book a free strategy call and we\'ll tell you honestly whether the AI Assessment is the right next step for your business.</p><div class="cta-row"><a class="btn btn-gold" href="/contact#book">Book a Free Strategy Call</a><button type="button" class="btn btn-ghost" id="q-restart">Start again</button></div></div>';
+        h += '<div class="r-cta hot"><p><strong>You\'re ready to act.</strong> Book a free strategy call and we\'ll tell you honestly whether the Full AI Assessment is the right next step for your business.</p><div class="cta-row"><a class="btn btn-gold" href="/contact#book">Book a Free Strategy Call</a><button type="button" class="btn btn-ghost" id="q-restart">Start again</button></div></div>';
       } else {
         h += '<div class="r-cta"><p>Want to talk it through? A strategy call costs nothing and comes with no obligation.</p><div class="cta-row"><a class="btn btn-gold" href="/contact#book">Book a Free Strategy Call</a><button type="button" class="btn btn-ghost" id="q-restart">Start again</button></div></div>';
       }
