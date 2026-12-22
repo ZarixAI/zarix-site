@@ -738,19 +738,19 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 .problems,.examples{gap:8px 16px}
 .problems li:hover,.examples li:hover{border-color:var(--line-2);background:rgba(83,198,224,.035)}
 .problems li,.examples li,.compare-col,.steps3 li,.bounds li,.btn-ghost,.ready-band,.finder-out{position:relative}
-.problems li::after,.examples li::after,.compare-col::after,.steps3 li::after,.bounds li::after,.btn-ghost::after{
+.problems li::after,.examples li::after,.cards li::after,.steps4 li::after,.compare-col::after,.steps3 li::after,.bounds li::after,.btn-ghost::after{
   content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;
   background:conic-gradient(from var(--orb),transparent 0deg 300deg,rgba(83,198,224,.15) 320deg,var(--cyan) 350deg,#fff 356deg,transparent 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
   opacity:0;transition:opacity .35s ease}
 .compare-col.z::after{background:conic-gradient(from var(--orb),transparent 0deg 300deg,rgba(207,174,102,.2) 320deg,var(--gold) 350deg,#fff6dc 356deg,transparent 360deg)}
-.problems li:hover::after,.examples li:hover::after,.compare-col:hover::after,.steps3 li:hover::after,.bounds li:hover::after,.btn-ghost:hover::after,
+.problems li:hover::after,.examples li:hover::after,.cards li:hover::after,.steps4 li:hover::after,.compare-col:hover::after,.steps3 li:hover::after,.bounds li:hover::after,.btn-ghost:hover::after,
 .btn-ghost:focus-visible::after{opacity:1;animation:orbit 2.4s linear infinite}
 .btn-ghost:hover::after{animation-duration:1.6s}
 @keyframes orbit{to{--orb:360deg}}
 @media (prefers-reduced-motion:reduce){
-  .problems li:hover::after,.examples li:hover::after,.compare-col:hover::after,.steps3 li:hover::after,.bounds li:hover::after,.btn-ghost:hover::after{animation:none;opacity:.6}
+  .problems li:hover::after,.examples li:hover::after,.cards li:hover::after,.steps4 li:hover::after,.compare-col:hover::after,.steps3 li:hover::after,.bounds li:hover::after,.btn-ghost:hover::after{animation:none;opacity:.6}
 }
 @media (max-width:720px){.problems li,.examples li{padding:18px 14px}}
 
@@ -1597,7 +1597,6 @@ html.has-mouse .xray{display:block}
 .plan-answers .mv-bar{margin-top:14px}
 .svc > .plan-answers{margin-top:clamp(28px,4vw,48px)}
 #sample-maps .sx-panel{opacity:1;transform:none}
-#sample-maps .sx-flat{padding:0;border:0;background:none}
 #sample-maps .wk{transition:opacity .6s,border-color .6s,background-color .6s}
 #sample-maps .walking .wk:not(.lit){opacity:.5}
 #sample-maps .walking .wk.now{border-color:var(--gold)}
@@ -1609,3 +1608,5 @@ html.has-mouse .xray{display:block}
 @media (max-width:640px){.sprawl-hint{display:none}}
 @media (prefers-reduced-motion:reduce){.fixable + .mv-bar + .fixhint,.sprawl-hint{display:none}}
 .wp-get.stack .wp-gh{min-height:24px}.wp-get.stack .wp-st-ok .ax-ic{width:14px;height:14px}
+.cards li,.steps4 li{position:relative}.cards li:not(.rv),.steps4 li:not(.rv){transition:border-color .35s,background .35s}
+.cards li:not(.hl):hover,.steps4 li:hover{border-color:var(--line-2);background:rgba(83,198,224,.035)}
