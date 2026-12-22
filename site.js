@@ -310,121 +310,120 @@ function zxMotion(fig, o) {
     }
   }
   if (fine) document.documentElement.classList.add("has-mouse");
-  if (hf && hf.getContext && !reduce) (function () {
+  if (hf && hf.getContext) (function () {
+    /* Finished picture first: the tools stand in connected lanes that end where you approve.
+       Then they drift apart, the way they work today, and line up again. A mouse can lead them. */
     var hx = hf.getContext("2d"), hero = hf.parentElement, HW = 0, HH = 0, hd = 1;
-    var LABELS = ["Email", "CRM", "Sheets", "Calendar", "Chat", "Forms", "Invoices", "Notes", "Files", "Tasks", "Bookings", "Reports", "Docs", "Inbox", "Quotes", "Payroll"];
-    var BCOLS = [-186, -93, 0, 93], BLANES = [-30, 0, 30], COLS = BCOLS, LANES = BLANES, OUT = 168, K = 1;
-    var chips = [], tangles = [], mouse = { x: -9999, y: -9999, on: false }, sys = { x: 0, y: 0, a: 0, lx: -9999, ly: -9999 };
-    var running = false, hraf = null, ht = 0;
+    var LABELS = ["Email", "Customers", "Calendar", "Invoices", "Bookings", "Forms", "Chat", "Files", "Tasks", "Reports", "Sheets", "Quotes", "Notes", "Inbox", "Docs", "Payroll"];
+    var CW = 78, CH = 26, COLS = [], LANES = [-40, 0, 40], OUT = 0;
+    var chips = [], tangles = [], mouse = { x: 0, y: 0, on: true }, sys = { x: 0, y: 0, a: 1, lx: -9999, ly: -9999 };
+    var hraf = null, last = null, ht = 0, clock = 0, lastReal = -1e9;
+    var ORDERED = 6500, CYCLE = 11000;
     function rnd(a, b) { return a + Math.random() * (b - a); }
+    function home() { return { x: HW / 2 - (COLS[COLS.length - 1] + OUT + 44 + COLS[0] - CW / 2) / 2, y: (HH - 44) / 2 }; }
     function hsize() {
       var r = hero.getBoundingClientRect(); hd = Math.min(window.devicePixelRatio || 1, 2);
       HW = r.width; HH = r.height; hf.width = HW * hd; hf.height = HH * hd; hx.setTransform(hd, 0, 0, hd, 0, 0);
-      K = Math.min(1, HW / 560); COLS = BCOLS.map(function (v) { return v * K; }); LANES = BLANES.map(function (v) { return v * K; }); OUT = 168 * K;
-      var n = Math.round(Math.max(18, Math.min(42, HW * HH / 13000)));
-      chips = [];
-      for (var i = 0; i < n; i++) chips.push({ cx: rnd(20, HW - 20), cy: rnd(20, HH - 30), rot: rnd(-0.5, 0.5), ph: rnd(0, 6.28), label: LABELS[i % LABELS.length], o: 0, slot: -1, x: 0, y: 0, r: 0, e: 0 });
+      var small = HW < 640;
+      COLS = small ? [-92, 6] : [-255, -155, -55, 45]; OUT = small ? 104 : 150;
+      /* one tool per place on a loose grid, so they never pile up */
+      var gc = Math.max(3, Math.floor((HW - 60) / 104)), gr = Math.max(3, Math.floor((HH - 70) / 46)), cells = [];
+      for (var y = 0; y < gr; y++) for (var x = 0; x < gc; x++) cells.push([30 + (x + .5) * (HW - 60) / gc, 14 + (y + .5) * (HH - 70) / gr]);
+      cells.sort(function () { return Math.random() - .5; });
+      var n = Math.min(cells.length, small ? 9 : 16);
+      chips = cells.slice(0, n).map(function (p, i) { return { cx: p[0] + rnd(-6, 6), cy: p[1] + rnd(-5, 5), rot: rnd(-.32, .32), ph: rnd(0, 6.28), label: LABELS[i % LABELS.length], o: 0, slot: -1, x: 0, y: 0, r: 0, e: 0 }; });
       tangles = [];
-      for (var k = 0; k < n * 4 && tangles.length < n * 0.8; k++) { var a = Math.floor(rnd(0, n)), b = Math.floor(rnd(0, n)); if (a !== b && Math.hypot(chips[a].cx - chips[b].cx, chips[a].cy - chips[b].cy) < 240) tangles.push([a, b, rnd(-40, 40)]); }
+      for (var k = 0; k < n * 6 && tangles.length < n; k++) { var a = Math.floor(rnd(0, n)), b = Math.floor(rnd(0, n)); if (a !== b && Math.hypot(chips[a].cx - chips[b].cx, chips[a].cy - chips[b].cy) < 260) tangles.push([a, b, rnd(-40, 40)]); }
+      var c = home(); mouse.x = sys.x = c.x; mouse.y = sys.y = c.y; mouse.on = true; sys.a = 1; clock = 0; assign();
+      chips.forEach(function (q) { q.o = q.slot >= 0 ? 1 : 0; });
+      place(0); draw();
     }
     function assign() {
       chips.forEach(function (c) { c.slot = -1; });
+      sys.lx = mouse.x; sys.ly = mouse.y;
       if (!mouse.on) return;
       var near = chips.map(function (c, i) { return { i: i, d: Math.hypot(c.cx - mouse.x, c.cy - mouse.y) }; }).sort(function (a, b) { return a.d - b.d; }).slice(0, COLS.length * LANES.length);
       near.sort(function (a, b) { return chips[a.i].cy - chips[b.i].cy; });
-      for (var l = 0; l < LANES.length; l++) {
-        var row = near.slice(l * COLS.length, (l + 1) * COLS.length).sort(function (a, b) { return chips[a.i].cx - chips[b.i].cx; });
-        row.forEach(function (n, c) { chips[n.i].slot = l * COLS.length + c; });
-      }
+      for (var l = 0; l < LANES.length; l++) near.slice(l * COLS.length, (l + 1) * COLS.length).sort(function (a, b) { return chips[a.i].cx - chips[b.i].cx; }).forEach(function (n, c) { chips[n.i].slot = l * COLS.length + c; });
     }
-    var lastReal = 0, hint = document.getElementById("sprawl-hint");
-    function moveTo(x, y) { mouse.x = x; mouse.y = y; mouse.on = true; if (Math.hypot(mouse.x - sys.lx, mouse.y - sys.ly) > 90) { sys.lx = mouse.x; sys.ly = mouse.y; assign(); } }
+    function lead(x, y) {
+      var lo = -COLS[0] + CW / 2 + 14, hi = HW - OUT - COLS[COLS.length - 1] - (HW < 640 ? 56 : 116);
+      mouse.x = hi > lo ? Math.max(lo, Math.min(hi, x)) : home().x; mouse.y = Math.max(74, Math.min(HH - 112, y));
+      if (!mouse.on || Math.hypot(mouse.x - sys.lx, mouse.y - sys.ly) > 90) { mouse.on = true; assign(); }
+    }
     hero.addEventListener("pointermove", function (e) {
-      if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
-      var r = hero.getBoundingClientRect(); lastReal = performance.now(); moveTo(e.clientX - r.left, e.clientY - r.top);
-      if (hint) hint.classList.add("gone");
+      if (zxReduce || (e.pointerType !== "mouse" && e.pointerType !== "pen")) return;
+      var r = hero.getBoundingClientRect(); lastReal = performance.now(); clock = 0; lead(e.clientX - r.left, e.clientY - r.top);
     });
-    hero.addEventListener("pointerleave", function () { lastReal = 0; });
     function rr(x, y, w, h, r) { hx.beginPath(); hx.moveTo(x + r, y); hx.arcTo(x + w, y, x + w, y + h, r); hx.arcTo(x + w, y + h, x, y + h, r); hx.arcTo(x, y + h, x, y, r); hx.arcTo(x, y, x + w, y, r); hx.closePath(); }
-    function slotXY(s) { return [sys.x + COLS[s % COLS.length], sys.y + LANES[Math.floor(s / COLS.length)]]; }
-    function hstep() {
-      if (!running) return;
-      ht += 0.006;
-      if (performance.now() - lastReal > 2500) {
-        var lo = 210 * K + 10, hi = HW - OUT - 24, ax = HW * (0.5 + 0.3 * Math.sin(ht * 0.55));
-        moveTo(hi > lo ? Math.max(lo, Math.min(hi, ax)) : HW / 2, HH * (0.5 + 0.12 * Math.sin(ht * 1.1)));
-      }
-      if (mouse.on) { sys.x += (mouse.x - sys.x) * 0.1; sys.y += (mouse.y - sys.y) * 0.1; }
-      sys.a += ((mouse.on ? 1 : 0) - sys.a) * 0.06;
-      hx.clearRect(0, 0, HW, HH);
+    function place(k) {
+      var near = 1 - Math.pow(.92, k), slow = 1 - Math.pow(.94, k);
+      sys.x += (mouse.x - sys.x) * near; sys.y += (mouse.y - sys.y) * near; sys.a += ((mouse.on ? 1 : 0) - sys.a) * slow;
       chips.forEach(function (c) {
-        var wx = c.cx + Math.sin(ht + c.ph) * 16, wy = c.cy + Math.cos(ht * 0.8 + c.ph) * 12;
-        c.o += ((c.slot >= 0 ? 1 : 0) - c.o) * 0.08;
-        var e = c.o * c.o * (3 - 2 * c.o), tx = wx, ty = wy;
-        if (c.slot >= 0 || e > 0.01) { if (c.slot >= 0) { var p = slotXY(c.slot); c.tx = p[0]; c.ty = p[1]; } tx = c.tx; ty = c.ty; }
-        c.x = wx + (tx - wx) * e; c.y = wy + (ty - wy) * e; c.r = (c.rot + Math.sin(ht * 0.7 + c.ph) * 0.15) * (1 - e); c.e = e;
+        var wx = c.cx + Math.sin(ht + c.ph) * 7, wy = c.cy + Math.cos(ht * .8 + c.ph) * 5;
+        c.o += ((c.slot >= 0 ? 1 : 0) - c.o) * slow;
+        var e = c.o * c.o * (3 - 2 * c.o);
+        if (c.slot >= 0) { c.tx = sys.x + COLS[c.slot % COLS.length]; c.ty = sys.y + LANES[Math.floor(c.slot / COLS.length)]; }
+        if (c.tx === undefined) { c.tx = wx; c.ty = wy; }
+        c.x = wx + (c.tx - wx) * e; c.y = wy + (c.ty - wy) * e; c.r = (c.rot + Math.sin(ht * .7 + c.ph) * .08) * (1 - e); c.e = e;
       });
-      // tangle (fades where order forms)
+    }
+    function draw() {
+      hx.clearRect(0, 0, HW, HH);
       hx.lineWidth = 1;
       tangles.forEach(function (t) {
-        var A = chips[t[0]], B = chips[t[1]], al = 0.09 * (1 - Math.max(A.e, B.e));
-        if (al < 0.01) return;
+        var A = chips[t[0]], B = chips[t[1]], al = .3 * (1 - Math.max(A.e, B.e)) * (1 - .7 * sys.a);
+        if (al < .01) return;
         hx.strokeStyle = "rgba(227,154,106," + al.toFixed(3) + ")";
         hx.beginPath(); hx.moveTo(A.x, A.y); hx.quadraticCurveTo((A.x + B.x) / 2 + t[2], (A.y + B.y) / 2 - t[2], B.x, B.y); hx.stroke();
       });
-      // the system around the cursor: lanes -> approval diamond
-      var bySlot = {}; chips.forEach(function (c) { if (c.slot >= 0) bySlot[c.slot] = c; });
-      var dx = sys.x + OUT, dy = sys.y;
-      for (var l = 0; l < LANES.length; l++) {
-        for (var c = 0; c < COLS.length; c++) {
-          var A = bySlot[l * COLS.length + c]; if (!A || A.e < 0.5) continue;
-          var B = c < COLS.length - 1 ? bySlot[l * COLS.length + c + 1] : null;
-          var x2, y2, al;
-          if (B) { if (B.e < 0.5) continue; x2 = B.x - 23 * K; y2 = B.y; al = Math.min(A.e, B.e); }
-          else { x2 = dx - 8 * K; y2 = dy; al = A.e * sys.a; }
-          var al2 = Math.max(0, (al - 0.5) * 2);
-          hx.strokeStyle = "rgba(83,198,224," + (al2 * 0.75).toFixed(3) + ")"; hx.lineWidth = 1.3;
-          hx.beginPath(); hx.moveTo(A.x + 23 * K, A.y);
-          if (B) hx.lineTo(x2, y2); else hx.bezierCurveTo(A.x + 50 * K, A.y, x2 - 40 * K, y2, x2, y2);
-          hx.stroke();
-          var f = (ht * 2.2 + l * 0.33 + c * 0.21) % 1, px, py;
-          if (B) { px = A.x + 23 * K + (x2 - A.x - 23 * K) * f; py = A.y + (y2 - A.y) * f; }
-          else { var u = 1 - f; px = u*u*u*(A.x+23*K) + 3*u*u*f*(A.x+50*K) + 3*u*f*f*(x2-40*K) + f*f*f*x2; py = u*u*u*A.y + 3*u*u*f*A.y + 3*u*f*f*y2 + f*f*f*y2; }
-          hx.fillStyle = "rgba(255,255,255," + (al2 * 0.9).toFixed(2) + ")"; hx.beginPath(); hx.arc(px, py, 1.6, 0, 6.283); hx.fill();
-        }
-      }
-      // chips
-      hx.font = "500 9px 'IBM Plex Mono', ui-monospace, monospace"; hx.textAlign = "center"; hx.textBaseline = "middle";
-      chips.forEach(function (c) {
-        var e = c.e;
-        hx.save(); hx.translate(c.x, c.y); hx.rotate(c.r); hx.scale(K, K);
-        rr(-23, -8, 46, 16, 4);
-        hx.fillStyle = "rgba(11,21,48," + (0.5 + e * 0.4).toFixed(2) + ")"; hx.fill();
-        var r = Math.round(227 + (83 - 227) * e), g = Math.round(154 + (198 - 154) * e), b = Math.round(106 + (224 - 106) * e);
-        hx.strokeStyle = "rgba(" + r + "," + g + "," + b + "," + (0.2 + e * 0.65).toFixed(2) + ")"; hx.lineWidth = 1; hx.stroke();
-        hx.fillStyle = "rgba(163,174,197," + (0.25 + e * 0.65).toFixed(2) + ")"; hx.fillText(c.label, 0, 0.5);
-        hx.restore();
-      });
-      // approval diamond at the end of the system
-      if (sys.a > 0.02) {
-        hx.save(); hx.translate(dx, dy); hx.rotate(Math.PI / 4); hx.globalAlpha = sys.a;
-        hx.shadowColor = "rgba(207,174,102,.85)"; hx.shadowBlur = 12;
-        hx.fillStyle = "#0b1530"; hx.fillRect(-6, -6, 12, 12);
-        hx.strokeStyle = "#ecd49a"; hx.lineWidth = 1.5; hx.strokeRect(-6, -6, 12, 12);
-        hx.fillStyle = "#cfae66"; hx.fillRect(-2.5, -2.5, 5, 5);
+      var L = COLS.length, half = CW / 2, dx = sys.x + COLS[L - 1] + OUT, dy = sys.y, bySlot = {};
+      hx.font = "500 12.5px 'IBM Plex Mono', ui-monospace, monospace"; hx.textAlign = "center"; hx.textBaseline = "middle";
+      function chip(c) {
+        /* tools that are not in the lanes step back while the lanes are formed */
+        var e = c.e, over = Math.abs(c.x - sys.x - (COLS[L - 1] + OUT + COLS[0]) / 2) < (OUT + COLS[L - 1] - COLS[0]) / 2 + CW && Math.abs(c.y - sys.y) < 78;
+        hx.save(); hx.globalAlpha = Math.max(0, 1 - (1 - e) * sys.a * (over ? 1 : .55)); hx.translate(c.x, c.y); hx.rotate(c.r);
+        rr(-half, -CH / 2, CW, CH, 6); hx.fillStyle = "#0b1530"; hx.fill();
+        hx.strokeStyle = "rgba(" + Math.round(227 - 144 * e) + "," + Math.round(154 + 44 * e) + "," + Math.round(106 + 118 * e) + "," + (.5 + e * .4).toFixed(2) + ")"; hx.lineWidth = 1.2; hx.stroke();
+        hx.fillStyle = e > .5 ? "#eef0f5" : "#c3cbdc"; hx.fillText(c.label, 0, .5);
         hx.restore();
       }
-      hraf = requestAnimationFrame(hstep);
+      chips.forEach(function (c) { if (c.e < .5) chip(c); else if (c.slot >= 0) bySlot[c.slot] = c; });
+      for (var l = 0; l < LANES.length; l++) for (var c = 0; c < L; c++) {
+        var A = bySlot[l * L + c], B = c < L - 1 ? bySlot[l * L + c + 1] : null; if (!A || (c < L - 1 && !B)) continue;
+        var x1 = A.x + half, x2 = B ? B.x - half : dx - 13, y2 = B ? B.y : dy, al = Math.max(0, ((B ? Math.min(A.e, B.e) : A.e * sys.a) - .5) * 2);
+        hx.strokeStyle = "rgba(83,198,224," + (al * .8).toFixed(3) + ")"; hx.lineWidth = 1.4;
+        hx.beginPath(); hx.moveTo(x1, A.y); if (B) hx.lineTo(x2, y2); else hx.bezierCurveTo(x1 + 22, A.y, x2 - 26, y2, x2, y2); hx.stroke();
+        var f = (ht * 1.1 + l * .33 + c * .21) % 1, u = 1 - f, px, py;
+        if (B) { px = x1 + (x2 - x1) * f; py = A.y + (y2 - A.y) * f; }
+        else { px = u * u * u * x1 + 3 * u * u * f * (x1 + 22) + 3 * u * f * f * (x2 - 26) + f * f * f * x2; py = u * u * u * A.y + 3 * u * u * f * A.y + 3 * u * f * f * y2 + f * f * f * y2; }
+        hx.fillStyle = "rgba(255,255,255," + (al * .95).toFixed(2) + ")"; hx.beginPath(); hx.arc(px, py, 2.2, 0, 6.283); hx.fill();
+      }
+      chips.forEach(function (c) { if (c.e >= .5) chip(c); });
+      if (sys.a > .02) {
+        hx.save(); hx.globalAlpha = sys.a;
+        hx.lineWidth = 6; hx.lineJoin = "round"; hx.strokeStyle = "#070d1c"; hx.strokeText("You approve", Math.min(dx, HW - 58), dy + 31); hx.fillStyle = "#ecd49a"; hx.fillText("You approve", Math.min(dx, HW - 58), dy + 31);
+        hx.translate(dx, dy); hx.rotate(Math.PI / 4);
+        hx.shadowColor = "rgba(207,174,102,.85)"; hx.shadowBlur = 12; hx.fillStyle = "#0b1530"; hx.fillRect(-9, -9, 18, 18);
+        hx.strokeStyle = "#ecd49a"; hx.lineWidth = 1.8; hx.strokeRect(-9, -9, 18, 18); hx.fillStyle = "#cfae66"; hx.fillRect(-4, -4, 8, 8);
+        hx.restore();
+      }
     }
-    hsize();
-    running = true; hf.classList.add("on"); hraf = requestAnimationFrame(hstep);
-    if (window.ResizeObserver) new ResizeObserver(function () { hsize(); assign(); }).observe(hero);
-    if (window.IntersectionObserver) new IntersectionObserver(function (en) {
-      en.forEach(function (x) {
-        if (x.isIntersecting && !running) { running = true; hf.classList.add("on"); hraf = requestAnimationFrame(hstep); }
-        else if (!x.isIntersecting && running) { running = false; if (hraf) cancelAnimationFrame(hraf); }
-      });
-    }).observe(hero);
+    function step(now) {
+      var dt = last === null ? 16 : Math.min(60, now - last); last = now; ht += dt * .00036;
+      if (now - lastReal > 2500) {
+        var before = clock; clock = (clock + dt) % CYCLE;
+        if (before < ORDERED && clock >= ORDERED) { mouse.on = false; assign(); }
+        if (clock < before) { var c = home(); lead(c.x, c.y); }
+      }
+      place(dt / 16.67); draw();
+      hraf = requestAnimationFrame(step);
+    }
+    hsize(); hf.classList.add("on");
+    var w0 = HW, h0 = HH;
+    if (window.ResizeObserver) new ResizeObserver(function () { var r = hero.getBoundingClientRect(); if (Math.abs(r.width - w0) > 1 || Math.abs(r.height - h0) > 1) { w0 = r.width; h0 = r.height; hsize(); } }).observe(hero);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    zxMotion(hero, { on: function () { last = null; hraf = requestAnimationFrame(step); }, off: function () { cancelAnimationFrame(hraf); } });
   })();
 
   /* ---------- X-ray: the cursor reveals the hidden workflow under the page ---------- */
@@ -1495,49 +1494,41 @@ function axRunner(fig, LOOP, frame, onStatic, startAt) {
   axRunner(fig, 14000, frame, function () { scenes.forEach(function (x) { x.classList.add("on"); }); }, 10000);
 })();
 
-/* ---------- Services: What your Workflow Plan answers (lights up on scroll) ---------- */
+/* ---------- Services: What your Workflow Plan answers. All four show answered first, then they light up in order ---------- */
 (function () {
   "use strict";
   var box = document.getElementById("plan-answers");
   if (!box) return;
-  var list = box.querySelector(".pa-list"), steps = [].slice.call(box.querySelectorAll(".pa-step"));
-  var reduce = zxReduce;
-  function fill(n) {
+  var list = box.querySelector(".pa-list"), steps = [].slice.call(box.querySelectorAll(".pa-step")), at = -1;
+  function show(n) {
+    if (n === at) return; at = n;
+    steps.forEach(function (s, i) { s.classList.toggle("on", i < n); });
     if (!n) { list.style.setProperty("--pa-fill", "0px"); return; }
-    var dot = steps[n - 1].querySelector(".pa-dot"), lr = list.getBoundingClientRect(), dr = dot.getBoundingClientRect();
+    var lr = list.getBoundingClientRect(), dr = steps[n - 1].querySelector(".pa-dot").getBoundingClientRect();
     list.style.setProperty("--pa-fill", Math.max(0, dr.top + dr.height / 2 - lr.top - 22) + "px");
   }
-  if (reduce || !("IntersectionObserver" in window)) {
-    box.classList.add("static"); steps.forEach(function (s) { s.classList.add("on"); }); fill(steps.length); return;
-  }
-  function update() {
-    var trigger = window.innerHeight * 0.62, n = 0;
-    steps.forEach(function (s, i) { var r = s.getBoundingClientRect(); if (r.top + r.height / 2 < trigger) n = i + 1; });
-    steps.forEach(function (s, i) { s.classList.toggle("on", i < n); });
-    fill(n);
-  }
-  var ticking = false;
-  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; update(); }); } }
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll);
-  update();
+  /* 0-8 s: all answered. Then one by one. */
+  axRunner(box, 13500, function (ms) { show(ms < 8000 ? 4 : Math.min(3, Math.floor((ms - 8000) / 1375))); }, function () { show(4); }, 5500);
 })();
 
-/* ---------- Services: Workflow Plan example (scroll reveal, same style as the plan-answers block) ---------- */
+/* ---------- Services: Workflow Plan example. Each part is complete from the start, then a light walks through it ---------- */
 (function () {
   "use strict";
   var box = document.getElementById("sample-maps");
   if (!box) return;
-  var steps = [].slice.call(box.querySelectorAll(".sx-step"));
-  var reduce = zxReduce;
-  if (reduce || !("IntersectionObserver" in window)) { box.classList.add("static"); steps.forEach(function (s) { s.classList.add("on"); }); return; }
-  function update() {
-    var trigger = window.innerHeight * 0.72;
-    steps.forEach(function (s) { var r = s.getBoundingClientRect(); s.classList.toggle("on", r.top + 40 < trigger); });
-  }
-  var t = false;
-  window.addEventListener("scroll", function () { if (!t) { t = true; requestAnimationFrame(function () { t = false; update(); }); } }, { passive: true });
-  window.addEventListener("resize", update); update();
+  [].slice.call(box.querySelectorAll(".sx-step")).forEach(function (step) {
+    step.classList.add("on");
+    var panel = step.querySelector(".sx-panel"), items = [].slice.call(step.querySelectorAll(".wp-box, .wp-tr:not(.wp-th)"));
+    items.forEach(function (x) { x.classList.add("wk"); });
+    if (zxReduce) return;
+    var EACH = 1100, HOLD = 5000, at = -2;
+    axRunner(panel, HOLD + EACH * items.length, function (ms) {
+      var n = ms < HOLD ? -1 : Math.floor((ms - HOLD) / EACH);
+      if (n === at) return; at = n;
+      panel.classList.toggle("walking", n >= 0);
+      items.forEach(function (x, i) { x.classList.toggle("lit", i <= n); x.classList.toggle("now", i === n); });
+    }, function () {}, 2800);
+  });
 })();
 
 /* ---------- Services: "What you get" stacking cards (agentic assembly) ---------- */
@@ -1549,13 +1540,13 @@ function axRunner(fig, LOOP, frame, onStatic, startAt) {
   if (reduce) return; /* keeps the plain 3 x 3 grid */
   list.classList.add("stack");
   var cards = [].slice.call(list.querySelectorAll(".wp-card"));
+  cards.forEach(function (c) { c.classList.add("go", "done"); }); /* complete first; each one assembles once as it comes into view */
   function stickTop(c) { return parseFloat(getComputedStyle(c).top) || 0; }
   function update() {
     var vh = window.innerHeight;
     cards.forEach(function (c, i) {
       var r = c.getBoundingClientRect(), st = stickTop(c);
-      if (r.top < vh * 0.78) c.classList.add("go");
-      if (r.top <= st + 4 || r.top < vh * 0.45) { if (!c._t) c._t = setTimeout(function () { c.classList.add("done"); }, 900); }
+      if (!c._t && r.top < vh * 0.78 && r.bottom > 0) { c.classList.remove("go", "done"); void c.offsetWidth; c.classList.add("go"); c._t = setTimeout(function () { c.classList.add("done"); }, 1600); }
       var next = cards[i + 1], t = 0;
       if (next) { var nr = next.getBoundingClientRect(); t = Math.max(0, Math.min(1, (r.bottom - nr.top) / r.height)); }
       var depth = 0; for (var k = i + 1; k < cards.length; k++) { var kr = cards[k].getBoundingClientRect(); if (kr.top <= stickTop(cards[k]) + 2) depth++; }
