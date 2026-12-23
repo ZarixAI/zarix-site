@@ -39,7 +39,7 @@
   /* ---------- UI ---------- */
   var GREETING = "Hello, I'm Linda, the AI assistant at Zarix. How can I help you today?";
   var UNCONFIRMED = "I couldn't confirm whether that booking went through, so please don't send it again. Check your email for an invitation. If nothing is there, write to inquiries@zarix.ai.";
-  var SUGGEST = ["What does Zarix AI do?", "AI agent vs automation?", "What do I get from the Full AI Assessment?", "Can you build AI systems for us?", "Book a Free Strategy Call"];
+  var SUGGEST = ["What does Zarix AI do?", "AI agent vs automation?", "What do I get from the Full AI Assessment?", "Will you put AI into everything?", "Book a Free Strategy Call"];
   var root = document.createElement("div");
   root.className = "zc";
   root.innerHTML =
