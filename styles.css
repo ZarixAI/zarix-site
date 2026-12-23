@@ -440,7 +440,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 .sim-gate-b{display:flex;gap:8px;flex-wrap:wrap}
 .sim-gate-bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(207,174,102,.15)}
 .sim-gate-bar i{display:block;height:100%;width:0;background:var(--gold)}
-.sim-gate-bar.go i{width:100%;transition:width var(--t,7s) linear}
+.sim-gate-bar.go i{animation:gatebar var(--t,7s) linear forwards}@keyframes gatebar{to{width:100%}}.sim.off .sim-gate-bar i,.sim.off .sim-status i{animation-play-state:paused}
 .sim-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .sim-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.75rem;color:var(--faint)}
 .sim-legend b{font-weight:400;display:inline-flex;gap:6px;align-items:center}
@@ -512,10 +512,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 .viz .pulse.g{fill:var(--gold-hi);filter:drop-shadow(0 0 4px rgba(236,212,154,.9))}
 .viz .blink{animation:blink2 2.8s ease-in-out infinite;animation-delay:calc(var(--i) * .7s + 1.2s)}
 @keyframes blink2{0%,30%,100%{fill:#08101f}12%{fill:rgba(83,198,224,.35)}}
-.viz .person{fill:#0b1530;stroke:var(--line-2);stroke-width:1.5;animation:adopt 7s ease-in-out infinite;animation-delay:var(--d)}
+.viz .person{fill:rgba(83,198,224,.2);stroke:var(--cyan);stroke-width:1.5;animation:adopt 7s ease-in-out infinite;animation-delay:var(--d)}
 .viz .person.champ{stroke:var(--gold);fill:rgba(207,174,102,.25);animation:none}
-@keyframes adopt{0%,8%{fill:#0b1530;stroke:var(--line-2)}20%,75%{fill:rgba(83,198,224,.35);stroke:var(--cyan)}90%,100%{fill:#0b1530;stroke:var(--line-2)}}
-.viz .st-ph{fill:var(--gold);stroke:var(--gold-hi);stroke-width:1.5;animation:stph 9s infinite;animation-delay:calc(var(--i) * 3s + .4s)}
+@keyframes adopt{0%,45%,100%{fill:rgba(83,198,224,.2)}12%,22%{fill:rgba(83,198,224,.95)}}
+.viz .st-ph{fill:var(--gold);stroke:var(--gold-hi);stroke-width:1.5;animation:stph 12s infinite;animation-delay:calc(var(--i) * 3s - 1.2s)}
 @keyframes stph{0%,4%{filter:drop-shadow(0 0 0 rgba(207,174,102,0))}10%,26%{filter:drop-shadow(0 0 10px rgba(207,174,102,.85))}34%,100%{filter:none}}
 .viz .post{stroke:var(--gold);stroke-width:2}
 .viz .gate-p{transition:filter .3s}
@@ -529,7 +529,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 /* entrance (only once in view) */
 .viz.play .pop{animation:pop .6s cubic-bezier(.2,.9,.3,1.3) backwards;animation-delay:calc(var(--i,0) * .08s)}
 .viz.play .pop .ring{animation:ringp 2.4s ease-out infinite}
-@keyframes pop{from{opacity:0;transform:scale(.3)}}
+@keyframes pop{50%{transform:scale(1.35)}}
 .viz .pop{transform-box:fill-box;transform-origin:center}
 .viz.play .draw{stroke-dasharray:400;animation:draw 1.2s ease backwards;animation-delay:calc(var(--i) * .12s)}
 @keyframes draw{from{stroke-dashoffset:400}}
@@ -738,19 +738,19 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);bo
 .problems,.examples{gap:8px 16px}
 .problems li:hover,.examples li:hover{border-color:var(--line-2);background:rgba(83,198,224,.035)}
 .problems li,.examples li,.compare-col,.steps3 li,.bounds li,.btn-ghost,.ready-band,.finder-out{position:relative}
-.problems li::after,.examples li::after,.compare-col::after,.steps3 li::after,.bounds li::after,.btn-ghost::after{
+.problems li::after,.examples li::after,.cards li::after,.steps4 li::after,.compare-col::after,.steps3 li::after,.bounds li::after,.btn-ghost::after{
   content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;
   background:conic-gradient(from var(--orb),transparent 0deg 300deg,rgba(83,198,224,.15) 320deg,var(--cyan) 350deg,#fff 356deg,transparent 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
   opacity:0;transition:opacity .35s ease}
 .compare-col.z::after{background:conic-gradient(from var(--orb),transparent 0deg 300deg,rgba(207,174,102,.2) 320deg,var(--gold) 350deg,#fff6dc 356deg,transparent 360deg)}
-.problems li:hover::after,.examples li:hover::after,.compare-col:hover::after,.steps3 li:hover::after,.bounds li:hover::after,.btn-ghost:hover::after,
+.problems li:hover::after,.examples li:hover::after,.cards li:hover::after,.steps4 li:hover::after,.compare-col:hover::after,.steps3 li:hover::after,.bounds li:hover::after,.btn-ghost:hover::after,
 .btn-ghost:focus-visible::after{opacity:1;animation:orbit 2.4s linear infinite}
 .btn-ghost:hover::after{animation-duration:1.6s}
 @keyframes orbit{to{--orb:360deg}}
 @media (prefers-reduced-motion:reduce){
-  .problems li:hover::after,.examples li:hover::after,.compare-col:hover::after,.steps3 li:hover::after,.bounds li:hover::after,.btn-ghost:hover::after{animation:none;opacity:.6}
+  .problems li:hover::after,.examples li:hover::after,.cards li:hover::after,.steps4 li:hover::after,.compare-col:hover::after,.steps3 li:hover::after,.bounds li:hover::after,.btn-ghost:hover::after{animation:none;opacity:.6}
 }
 @media (max-width:720px){.problems li,.examples li{padding:18px 14px}}
 
@@ -955,8 +955,8 @@ html.has-mouse .xray{display:block}
 .wf-cn{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line-gold);color:var(--gold-hi);font-family:var(--f-mono);font-size:.78rem}
 .wf-caps li.on .wf-cn{background:var(--gold);color:#0b1222;border-color:var(--gold)}
 .wf-stage{display:grid;min-height:210px}
-.wf-scene{grid-area:1/1;align-self:center;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1),visibility 0s .7s}
-.wf-scene.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.wf-scene{grid-area:1/1;align-self:center;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .3s ease,transform .3s ease,visibility 0s .3s}
+.wf-scene.on{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease .32s,transform .6s ease .32s,visibility 0s .32s}.wf-scene:not([data-s="1"]){align-self:start}
 .wf-scap{display:none}
 .wf-cust{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 22px}
 .wf-avatar{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:1px solid var(--line-gold);color:var(--gold-hi);box-shadow:0 0 0 8px rgba(207,174,102,.06),0 0 40px rgba(207,174,102,.15)}
@@ -1492,8 +1492,7 @@ html.has-mouse .xray{display:block}
 .wp-table.four .wp-tr{grid-template-columns:1.1fr 1fr 1.3fr 1.3fr}
 .wp-table .wp-tr strong{display:grid;gap:8px;justify-items:start}
 .sx-label{border-radius:14px}
-.viz .lab{font-size:14px;fill:var(--muted)}.viz .num{font-size:14px}
-.viz-wide .lab{font-size:14px}.viz-wide .lab.big{font-size:15px}
+.viz .lab,.viz .lab.big{font-size:var(--vf,14px)}.viz .lab{fill:var(--muted);letter-spacing:.02em}.viz .lab.g{fill:var(--gold-hi)}.viz .lab.big{fill:var(--fg);letter-spacing:.12em}.viz .num{font-size:var(--vf,14px)}
 .anat-fig .anat-sub{font-size:13px}.anat-fig text{font-size:14px}
 
 /* demos: channel buttons */
@@ -1509,8 +1508,6 @@ html.has-mouse .xray{display:block}
   .cards,.problems,.problems.two,.steps4,.svc-extras.four{gap:10px}
   .cards li,.xcard,.steps4 li,.problems li{padding:16px}
   .cta-row .btn{min-height:46px}
-  /* pictures that repeat the text beside them are left out on phones */
-  .svc-head .viz,.viz[data-viz=phases],.viz[data-viz=gate],.fixviz{display:none}
   .svc{padding-block:36px;gap:20px}.svc-body{gap:18px}
   .steps4 li{grid-template-columns:34px minmax(0,1fr);gap:4px 8px}
   .steps4 .n{grid-row:span 2;padding-top:3px}
@@ -1519,20 +1516,15 @@ html.has-mouse .xray{display:block}
   .gives-line .gives-row{padding:16px;gap:10px}
   .ladder.short{gap:10px}.ladder.short .lad-n{width:38px;height:38px}
   .anat-fig .anat-goal{font-size:18px}
-  .anat-fig .anat-sub{display:none}.anat-fig text{font-size:17px}
+  .anat-fig text.anat-sub{font-size:17px}.anat-fig text{font-size:17px}
   .wp-tr{padding:14px}
-  .orchestra figcaption{display:none}
+  .orchestra figcaption{padding-bottom:6px}
   .receive li{padding:10px 0}
   .principles li{padding:14px 0}
   .faq > div{padding:14px 0}
   .bounds li{padding:14px}
 }
-@media (max-width:1180px){.svc-head .viz,.viz[data-viz=phases],.viz[data-viz=gate]{display:none}}
 @media (max-width:389px){.anat-fig text,.anat-fig .anat-goal{font-size:20px}}
-/* pictures stay still; only the simulator and hover effects move */
-.cb-scene:not(.active){display:none}
-.ax-pause{display:none!important}
-.hero *,.hero *::before,.hero *::after,.ax *,.viz *,.anat-fig *,.chip,.vpa-step::after,.fx-you circle{animation:none!important}
 .steps4 .n{white-space:normal}
 .phases .n,.steps4 .n{overflow-wrap:normal}
 /* after the independent check */
@@ -1554,3 +1546,66 @@ html.has-mouse .xray{display:block}
 @media (max-width:720px){#sim-log{padding-bottom:18px;scroll-padding-bottom:18px;min-height:240px}}
 .foot-social{margin:12px 0 0}.foot-social a{color:var(--gold-hi);display:inline-block;padding:4px 0}
 @media (max-width:860px){.is-contact .mobile-cta{display:none}.is-contact .contact-grid > .book{order:2}}
+
+/* ===== Moving pictures (Dec 22): finished picture first, then motion, only while on screen ===== */
+.mv-stop,.mv-stop *,.mv-stop *::before,.mv-stop *::after{animation-play-state:paused!important}
+.pre{opacity:1;transform:translateY(22px)}
+.sim-top{grid-row:1}.sim-tabs{grid-row:2}.sim-track-wrap{grid-row:3}.sim-log,.sim-gate{grid-row:4;grid-column:1}.sim-foot{grid-row:5}
+.sim-log{height:236px;max-height:none;box-sizing:border-box}
+.sim-gate{align-self:end;z-index:2;background:linear-gradient(90deg,rgba(207,174,102,.14),rgba(207,174,102,.05)),#0b1426}
+.fixable .fixline{transition:opacity .5s}.fixable li:not(.is-fixed) .fixline{opacity:.55}.mv-bar{display:flex;justify-content:flex-end;margin-top:12px}
+.ax-pause{min-height:32px}
+.paused .ax-pause .p-on{display:none}.paused .ax-pause .p-off{display:inline-flex}
+.fixable.paused + .mv-bar .p-on{display:none}.fixable.paused + .mv-bar .p-off{display:inline-flex}
+.orchestra .mv-bar{margin:0;padding:0 14px 14px}
+.addon-fig .seq-i{opacity:.26}
+.cb-thread .seq-i{opacity:.26}
+.vpa .vpa-step:not(:last-child)::after{animation:none}
+.vpa.in .vpa-step:not(:last-child)::after{animation:hop 4.5s 3}
+.vpa.in .vpa-step:nth-child(2)::after{animation-delay:1.5s}
+.vpa + .wflow{margin-top:clamp(28px,4vw,44px)}
+.sj-fig{margin-top:clamp(24px,3vw,36px)}
+.svc-body{align-content:start}
+.viz text.lab{paint-order:stroke;stroke:#070e1d;stroke-width:5px;stroke-linejoin:round}
+.viz:not(.play) .person:not(.champ){fill:rgba(83,198,224,.35);stroke:var(--cyan);animation:none}
+.kf-agent,.kf-card{opacity:1;background:#0a1428}.kf-card>*{opacity:.5;transition:opacity .7s}.kf-card.on>*{opacity:1}.kf-q,.kf-a p,.kf-meta{opacity:.5}.kf-meta .ax-chip.approve{opacity:.6}
+.twp-steps > .seq-i:not(.on){opacity:.5}.twp-line.new.seq-i:not(.on){opacity:.6}
+.twp-mini{align-items:flex-end;padding-bottom:7px;overflow:hidden}.twp-mesh{position:absolute;inset:auto 0 0 0;width:100%;height:78%;opacity:.8}.twp-mini .ax-ic{position:relative}@media (min-width:721px){.twp-mini{aspect-ratio:1/1}.twp-mesh{height:66%}}
+.viz figcaption{font-size:1rem;color:var(--muted)}
+.anat-st text{paint-order:stroke;stroke:#0a1226;stroke-width:7px;stroke-linejoin:round}[data-viz=blueprint] .flow{stroke-width:2.4;opacity:1}.corefeed svg{overflow:visible}.corefeed .cf-lab{font-size:14px}.corefeed .cf-core{font-size:15px;letter-spacing:.02em}
+.tw-out em,.cb-btn,.cb-inbox-s,.cb-typing{font-size:.8125rem}
+@media (max-width:900px){.viz[data-viz=phases],.viz[data-viz=gate]{max-width:460px;margin-inline:auto}}
+@media (max-width:720px){
+  #sim-log{height:330px}
+  .corefeed .cf-lab{font-size:21px}.corefeed .cf-core{font-size:21px;letter-spacing:-.02em}
+  .cb-tabs{flex-wrap:wrap}
+  .wf-scene{align-self:start}.wf-scene[data-s="1"]{align-self:center}.wf-cust,.wf-tags{flex-direction:column;align-items:center}.wf-cust{gap:22px}.wf-tags{gap:16px}
+  .mx-h{letter-spacing:0;padding:6px 1px;font-family:var(--f-body)}.mx-h b{font-size:.75rem}.mx{gap:6px 5px;grid-template-columns:minmax(70px,.8fr) repeat(3,minmax(0,1fr))}
+  .tri-row,.tri-head{grid-template-columns:minmax(0,1.05fr) 16px minmax(0,1fr);gap:6px}.tri-out{padding:8px;font-size:.8125rem}.tri-q{padding:9px 10px}
+}
+@media (prefers-reduced-motion:reduce){.ax-pause,.mv-bar{display:none}.pre{transform:none}}
+.sim-log .ln .who{white-space:nowrap}.sim-log .ln{grid-template-columns:44px 76px minmax(0,1fr)}
+/* Dec 22: six moving pictures back, finished state first */
+.fixhint{margin-top:10px;font-size:.875rem}
+.fixable + .mv-bar + .fixhint{margin-top:-24px;max-width:calc(100% - 110px)}
+.anat-fig text.anat-sub{fill:var(--muted)}
+.sprawl-stage{margin-top:14px}.sprawl-stage .mv-bar{position:absolute;right:max(20px,9%);bottom:8px;margin:0;z-index:2}
+.sprawl-stage .hero-field{opacity:1}
+.sprawl-hint{bottom:18px}
+.plan-answers .pa-step p{opacity:.72}.plan-answers .pa-step.on p{opacity:1}
+.plan-answers .mv-bar{margin-top:14px}
+.svc > .plan-answers{margin-top:clamp(28px,4vw,48px)}
+#sample-maps .sx-panel{opacity:1;transform:none}
+#sample-maps .wk{transition:opacity .6s,border-color .6s,background-color .6s}
+#sample-maps .walking .wk:not(.lit){opacity:.5}
+#sample-maps .walking .wk.now{border-color:var(--gold)}
+#sample-maps .walking .wp-tr.wk.now{background-color:rgba(207,174,102,.10)}
+.sx-list .sx-arrow{height:46px}
+@media (max-width:600px){.steps4 li{grid-template-columns:minmax(0,1fr)}.steps4 .n{grid-row:auto;padding-top:0}.steps4 li p{grid-column:auto}}
+.wp-card:not(.go) .wp-bar i{transition:none}
+.sx-dot{flex:none}.plan-answers .pa-step p{font-weight:500}
+@media (max-width:640px){.sprawl-hint{display:none}}
+@media (prefers-reduced-motion:reduce){.fixable + .mv-bar + .fixhint,.sprawl-hint{display:none}}
+.wp-get.stack .wp-gh{min-height:24px}.wp-get.stack .wp-st-ok .ax-ic{width:14px;height:14px}
+.cards li,.steps4 li{position:relative}.cards li:not(.rv),.steps4 li:not(.rv){transition:border-color .35s,background .35s}
+.cards li:not(.hl):hover,.steps4 li:hover{border-color:var(--line-2);background:rgba(83,198,224,.035)}
