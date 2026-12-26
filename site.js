@@ -98,8 +98,9 @@ function zxMotion(fig, o) {
       i = 1; left = items.length ? seqWait(items[0]) : 1000;
     };
     /* the finished picture is there from the start; playing begins after a short look at it */
-    full(0); left = 1800;
-    var first = true;
+    var story = fig.hasAttribute("data-story") && !reduce;
+    if (story) begin(0); else { full(0); left = 1800; }
+    var first = !story;
     function tick(now) {
       if (last !== null) left -= Math.min(now - last, 100);
       last = now;
@@ -114,7 +115,7 @@ function zxMotion(fig, o) {
       off: function () { cancelAnimationFrame(raf); }
     });
     tabs.forEach(function (t) { t.addEventListener("click", function () {
-      scenes.forEach(function (sc, k) { if (sc.getAttribute("data-scene") === t.getAttribute("data-tab")) { full(k); left = 4500; first = true; } });
+      scenes.forEach(function (sc, k) { if (sc.getAttribute("data-scene") === t.getAttribute("data-tab")) { if (story) begin(k); else { full(k); left = 4500; first = true; } } });
     }); });
   });
   var y = document.getElementById("year");
