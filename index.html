@@ -46,6 +46,7 @@
 .ct-lab{position:absolute;left:0;top:0;padding:5px 12px;border-radius:99px;font-size:14px;white-space:nowrap;background:rgba(8,16,34,.8);border:1px solid rgba(143,224,242,.55);opacity:0;transition:opacity .5s;pointer-events:none}
 .ct-lab.au{border-color:#ecd49a;color:#ffe9b8}.ct-lab.gr{border-color:rgba(195,203,219,.4);color:#c3cbdb}
 .ct-card{position:absolute;left:50%;bottom:0;width:min(640px,100%);transform:translateX(-50%);padding:18px 22px;border-radius:20px;background:rgba(12,24,50,.82);border:1px solid rgba(160,200,245,.3);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.ct-bar{height:3px;border-radius:3px;margin:0 0 12px;background:rgba(255,255,255,.14);overflow:hidden}.ct-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#53c6e0,#ecd49a)}.ct-bar i.on{width:100%;transition:width var(--d,4s) linear}
 .ct-t{margin:0 0 4px;font-size:20px;font-weight:600}.ct-row{display:flex;align-items:center;gap:16px;min-height:56px}.ct-p{flex:1;margin:0;font-size:17px;color:#dfe6f3}
 .ct-ok{flex:none;border:0;border-radius:99px;padding:11px 20px;font-weight:600;background:#ecd49a;color:#0a1020}.ct-ok[hidden]{display:none}
 .ct-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:#c3cbdb}.ct-foot button{background:transparent;border:0;color:#e4eaf5;padding:5px 0;font-size:14px;min-height:28px}
@@ -271,7 +272,7 @@ function table(p){var L=p.getTotalLength(),o=[],i,q;for(i=0;i<=200;i++){q=p.getP
 <p class="lede" style="margin-inline:auto">Follow one new client through a business where the tools, the know-how and the people finally move together.</p></div>
 <figure class="ct" id="ct" aria-label="Example: one new client moves through a business where the tools, the know-how and the people work together. Pick a moment to see it.">
 <canvas aria-hidden="true"></canvas><div class="ct-tabs"></div>
-<div class="ct-card"><p class="ct-t"></p><div class="ct-row"><p class="ct-p"></p><button type="button" class="ct-ok" hidden>Approve</button></div><div class="ct-foot"><span>Example</span><button type="button" class="ct-stop">Pause</button></div></div>
+<div class="ct-card"><div class="ct-bar" aria-hidden="true"><i></i></div><p class="ct-t"></p><div class="ct-row"><p class="ct-p"></p><button type="button" class="ct-ok" hidden>Approve</button></div><div class="ct-foot"><span>Example</span><button type="button" class="ct-stop">Pause</button></div></div>
 </figure>
 <script>
 (function(){
@@ -284,7 +285,7 @@ var S=[
 ["Day one","Everyone knows the story.","The team starts with the full picture. The client never has to explain it twice."],
 ["Midway","You hear it first.","Something is starting to slip. You see it, and what to do about it, before the client feels it."],
 ["The finish","The next one starts smarter.","What worked is kept in the business, ready for the next client."]];
-var $=function(s){return F.querySelector(s)},cv=$("canvas"),tabs=$(".ct-tabs"),T=$(".ct-t"),Pp=$(".ct-p"),ok=$(".ct-ok"),stop=$(".ct-stop"),card=$(".ct-card");
+var $=function(s){return F.querySelector(s)},cv=$("canvas"),tabs=$(".ct-tabs"),T=$(".ct-t"),Pp=$(".ct-p"),ok=$(".ct-ok"),stop=$(".ct-stop"),card=$(".ct-card"),bar=$(".ct-bar i");
 var reduce=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
 var R=Math.random,PI=Math.PI,G=function(){return(R()+R()+R()+R()-2)/2};
 var small=innerWidth<700,N=small?15000:44000,s=0,okd=false,picked=false,paused=false,seen=false,tm=0;
@@ -349,12 +350,12 @@ LE.forEach(function(e,j){var okm=s?m>.8:m<.1;if(set.indexOf(j)<0||!okm){e.style.
 if(!reduce&&seen&&!paused)kick()}
 function kick(){if(gl&&!raf)raf=requestAnimationFrame(frame)}
 function size(){small=innerWidth<700;w=cv.offsetWidth;h=cv.offsetHeight;dpr=Math.min(small?2:1.75,devicePixelRatio||1);cv.width=w*dpr;cv.height=h*dpr;kick()}
-S.forEach(function(o,n){var x=document.createElement("button");x.type="button";x.textContent=o[0];x.onclick=function(){picked=true;if(paused)pause(false);go(n)};tabs.appendChild(x)});
+S.forEach(function(o,n){var x=document.createElement("button");x.type="button";x.textContent=o[0];x.onclick=function(){if(paused){paused=false;stop.textContent="Pause"}picked=true;go(n)};tabs.appendChild(x)});
 function draw(){[].forEach.call(tabs.children,function(x,n){x.setAttribute("aria-pressed",n===s)});T.textContent=s===2&&okd?"Approved. It goes out in your name.":S[s][1];Pp.textContent=s===2&&okd?"Nothing important leaves without you.":S[s][2];ok.hidden=!(s===2&&!okd)}
-function run(){clearTimeout(tm);if(reduce||paused||!seen||picked)return;tm=setTimeout(function(){go((s+1)%6)},s===0?3000:s===2?5500:4200)}
+function run(d){clearTimeout(tm);bar.className="";if(reduce||paused||!seen)return;d=d||(picked?9000:s===0?3000:s===2?5500:4200);picked=false;bar.offsetWidth;bar.style.setProperty("--d",d+"ms");bar.className="on";tm=setTimeout(function(){go((s+1)%6)},d)}
 function go(n){if(n!==s){on=0;okd=false}s=n;draw();run();kick()}
-function pause(v){paused=v;stop.textContent=v?"Play":"Pause";if(!v&&!picked)run();else clearTimeout(tm);kick()}
-ok.onclick=function(){okd=true;on=0;draw();clearTimeout(tm);if(!picked&&!reduce)tm=setTimeout(function(){go(3)},4500)};stop.onclick=function(){if(paused)picked=false;pause(!paused)};
+function pause(v){paused=v;stop.textContent=v?"Play":"Pause";run();kick()}
+ok.onclick=function(){okd=true;on=0;draw();run(5000);kick()};stop.onclick=function(){pause(!paused)};
 addEventListener("pointermove",function(e){tx=e.clientX/innerWidth*2-1},{passive:true});addEventListener("resize",size);
 if(!gl)F.style.background="radial-gradient(circle at 50% 46%,rgba(83,198,224,.35),transparent 60%)";if(reduce)s=5;size();draw();
 if("IntersectionObserver" in window)new IntersectionObserver(function(e){var v=e[e.length-1].isIntersecting;if(v===seen)return;seen=v;last=performance.now();run();kick()},{threshold:.2}).observe(F);else{seen=true;run();kick()}
