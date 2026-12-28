@@ -48,6 +48,7 @@
 .zb-form input:focus,.zb-form textarea:focus,#qual-form input:focus,#qual-form select:focus,#qual-form textarea:focus{border-color:var(--gold)}
 #qual-form .field[hidden]{display:none}
 </style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="e6e29786-6811-4b3f-b318-919e5c3c9b97" data-domains="zarix.ai"></script>
 </head>
 <body class="is-contact">
 <a class="skip" href="#main">Skip to content</a>
@@ -235,7 +236,7 @@
     fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d.ok) { $("zb-form").hidden = true; $("zb-done").hidden = false; $("zb-done-when").textContent = longLabel(chosen); return; }
+        if (d.ok) { try { window.umami.track("Call booked"); } catch (e) {} $("zb-form").hidden = true; $("zb-done").hidden = false; $("zb-done-when").textContent = longLabel(chosen); return; }
         msg.className = "zb-msg err"; msg.textContent = ERR[d.error] || ERR.booking_failed;
         if (d.error === "slot_taken") { $("zb-form").hidden = true; $("zb-pick").hidden = false; load(); }
       })
@@ -272,7 +273,7 @@
     goal.placeholder = own ? "For example: use AI with confidence in my own work" : usual;
   }
   want.addEventListener("change", set);
-  form.addEventListener("reset", function () { setTimeout(function () { kept = ["", ""]; set(); }, 0); });
+  form.addEventListener("reset", function () { try { window.umami.track("Message sent"); } catch (e) {} setTimeout(function () { kept = ["", ""]; set(); }, 0); });
 })();
 </script>
 </body>
