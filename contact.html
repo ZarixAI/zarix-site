@@ -41,6 +41,10 @@
 @media (max-width:640px){.zb-form{grid-template-columns:1fr}}
 #qual-form{margin-top:16px}
 #qual-form[hidden],#zb [hidden]{display:none!important}
+/* Form boxes: border clear enough to see (3:1 or better) */
+.zb-form input,.zb-form textarea,#qual-form input[type=text],#qual-form input[type=email],#qual-form select,#qual-form textarea,#qual-form input[type=checkbox]{border-color:rgba(150,172,222,.62)}
+.zb-form input:focus,.zb-form textarea:focus,#qual-form input:focus,#qual-form select:focus,#qual-form textarea:focus{border-color:var(--gold)}
+#qual-form .field[hidden]{display:none}
 </style>
 </head>
 <body class="is-contact">
@@ -246,5 +250,26 @@
 })();
 </script>
 <script src="site.js?v=20261227s" defer></script>
+<script>
+/* Someone learning for themselves is not asked for a business name or website */
+(function () {
+  var want = document.getElementById("f-want"), form = document.getElementById("qual-form");
+  var biz = document.getElementById("f-biz"), web = document.getElementById("f-web"), goal = document.getElementById("f-challenge");
+  if (!want || !form || !biz || !web || !goal) return;
+  var mail = form.querySelector('label[for="f-email"]').firstChild, usual = goal.placeholder, own = false, kept = ["", ""];
+  function set() {
+    var now = want.value === "Learning AI for myself";
+    if (now === own) return;
+    own = now;
+    if (own) { kept = [biz.value, web.value]; biz.value = "Individual"; web.value = "None"; }
+    else { biz.value = kept[0]; web.value = kept[1]; }
+    [biz, web].forEach(function (f) { f.required = !own; f.parentNode.hidden = own; });
+    mail.nodeValue = own ? "Email " : "Work email ";
+    goal.placeholder = own ? "For example: use AI with confidence in my own work" : usual;
+  }
+  want.addEventListener("change", set);
+  form.addEventListener("reset", function () { setTimeout(function () { kept = ["", ""]; set(); }, 0); });
+})();
+</script>
 </body>
 </html>
