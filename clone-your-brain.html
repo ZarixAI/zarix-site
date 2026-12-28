@@ -239,6 +239,79 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(size);
 </div></div>
 <figcaption>Choose a brain to see what goes in, and what your team can ask it.</figcaption>
 </figure>
+<style>
+.kf-core,.bv-mid{position:relative}
+.lb-box{position:relative;display:block;width:100%;max-width:300px;margin-inline:auto}
+.lb-box>svg{visibility:hidden;display:block;margin-inline:auto}
+.lb-box canvas{position:absolute;left:50%;top:50%;width:132%;aspect-ratio:1/.92;transform:translate(-50%,-50%);pointer-events:none}
+.bv-mid .lb-box{width:250px;max-width:100%;aspect-ratio:1.22/1}.bv-mid .lb-box>svg{position:absolute;inset:0;margin:auto}.bv-mid .lb-box canvas{width:100%;aspect-ratio:auto;height:100%}
+@media (max-width:700px){.bv-mid .lb-box{width:210px}}
+.kf-core>.lb-box~*{position:relative;z-index:2}
+</style>
+<script>
+/* Living brains: the same points of light as the top of the page, in the two pictures below it. */
+(function(){
+"use strict";
+var kf=document.getElementById("kflow"),bf=document.querySelector(".bv-fig");if(!kf||!bf)return;
+var reduce=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches),R=Math.random,PI=Math.PI,small=innerWidth<700;
+function sph(){var z=R()*2-1,a=R()*2*PI,q=Math.sqrt(1-z*z);return[q*Math.cos(a),z,q*Math.sin(a)]}
+function brain(u){var d;
+ if(u<.1){d=sph();return[-.66+d[0]*.36,-.5+Math.round(d[1]*7)/7*.22,d[2]*.42]}
+ if(u<.13){var h=R(),a=R()*2*PI;return[-.2-.16*h+Math.cos(a)*.09,-.3-h*.5,Math.sin(a)*.09]}
+ for(var k=0;k<40;k++){d=sph();var f=Math.sin(8*d[0]+2.6*Math.sin(5*d[1]+3*d[2]))*Math.sin(7*d[1]+2.8*Math.sin(4.5*d[0]-3*d[2])),g=Math.abs(f);if(g<.2&&R()<.88)continue;if(Math.abs(d[2])<.05&&R()<.8)continue;
+  var r=.95+.07*Math.min(1,g*2),y=d[1]*.8*r;if(y<-.32)y=-.32+(y+.32)*.42;return[d[0]*1.08*r,y+.08,d[2]*.74*r]}
+ return[0,0,0]}
+function bust(cx,cy,k){var d=sph(),u=R(),x,y,z;if(u<.34){x=d[0]*.155;y=.43+d[1]*.2;z=d[2]*.17}else if(u<.38){var a=R()*2*PI;x=Math.cos(a)*.07;y=.2+R()*.08;z=Math.sin(a)*.07}
+ else{var h=Math.pow(R(),.8),g=R()*2*PI,wd=.4*Math.sqrt(1-Math.pow(1-Math.min(1,h*2.1+.03),2)),dp=.19*Math.sqrt(Math.min(1,h*3+.08));if(h<.12&&R()<.5)wd*=Math.sqrt(R());x=Math.cos(g)*wd;z=Math.sin(g)*dp;y=.2-h*.6}
+ return[cx+x*k,cy+y*k,z*k,u<.34?1:0]}
+function dot(c){var s=document.createElement("canvas");s.width=s.height=16;var x=s.getContext("2d"),g=x.createRadialGradient(8,8,0,8,8,8);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.25,"rgba("+c+",.95)");g.addColorStop(1,"rgba("+c+",0)");x.fillStyle=g;x.fillRect(0,0,16,16);return s}
+var CY=dot("83,198,224"),BL=dot("88,120,255"),GO=dot("255,205,120");
+function near(p,c,r){var a=p[0]-c[0],b=p[1]-c[1],d=p[2]-c[2];return a*a+b*b+d*d<r*r}
+/* kind: 0 whole brain, 1 one part of it, 2 a team of people, 3 one person */
+function make(kind,n){var o=[];for(var i=0;i<n;i++){var u=i/n,v,g=0;
+ if(kind<2){v=brain(u);g=kind===1?(near(v,[.62,.3,.42],.52)?1:0):0}
+ else if(kind===2){var w=i%7;v=w<3?bust(0,-.08,1.45):w<5?bust(-.72,-.2,1.12):bust(.72,-.2,1.12);g=v[3]}
+ else{v=bust(0,-.16,1.85);g=v[3]}
+ var s=sph(),q=.9+R()*.9;o.push([v[0],v[1],v[2],s[0]*q,s[1]*q*.8,s[2]*q,g,R(),R(),R()])}return o}
+var L=[];
+function put(svg,kind,fig,live){var b=document.createElement("span"),c=document.createElement("canvas");b.className="lb-box";c.setAttribute("aria-hidden","true");svg.parentNode.insertBefore(b,svg);b.appendChild(svg);b.appendChild(c);
+ L.push({c:c,x:c.getContext("2d"),P:make(kind,small?1700:3000),k:kind,f:fig,live:live,m:reduce?1:0,t:R()*9,fl:0,seen:0})}
+put(kf.querySelector(".kf-graph"),0,kf,true);
+[].forEach.call(bf.querySelectorAll(".bv-orb"),function(s,i){put(s,i,bf,false)});
+var core=kf.querySelector(".kf-core"),cards=kf.querySelectorAll(".kf-card"),ags=kf.querySelectorAll(".kf-agent");
+var SP=[[.62,.3,.42],[-.05,.62,.34],[-.62,.24,.4]];
+function size(){L.forEach(function(o){var w=o.c.offsetWidth,h=o.c.offsetHeight,d=Math.min(2,window.devicePixelRatio||1);if(!w)return;o.w=w;o.h=h;o.c.width=w*d;o.c.height=h*d;o.x.setTransform(d,0,0,d,0,0)})}
+function draw(o,dt){if(!o.w)return;var x=o.x,w=o.w,h=o.h,k=o.k;o.t+=dt;
+ var tg=1,an=0;if(o.live&&!reduce){var on=kf.querySelectorAll(".kf-card.on").length/cards.length;tg=core.classList.contains("formed")?1:on*.72;[].forEach.call(ags,function(a){if(a.classList.contains("asked"))an++})}
+ if(an!==o.seen){if(an>o.seen)o.fl=1;o.seen=an}o.fl=Math.max(0,o.fl-dt*.45);
+ o.m+=(tg-o.m)*Math.min(1,dt*(tg<o.m?3:1.5));
+ var A=k<2?-.3+Math.sin(o.t*.4)*.42:Math.sin(o.t*.5)*.38,B=.08,ca=Math.cos(A),sa=Math.sin(A),cb=Math.cos(B),sb=Math.sin(B),S=k<2?Math.min(w/2.45,h/1.95):Math.min(w/2.5,h/2.35),fc=an?SP[an-1]:null;
+ x.clearRect(0,0,w,h);x.globalCompositeOperation="lighter";
+ var gl=x.createRadialGradient(w/2,h/2,0,w/2,h/2,S*1.25);gl.addColorStop(0,"rgba(60,120,220,"+(.2*o.m).toFixed(3)+")");gl.addColorStop(1,"rgba(60,120,220,0)");x.fillStyle=gl;x.fillRect(0,0,w,h);
+ for(var i=0;i<o.P.length;i++){var p=o.P[i],e=Math.max(0,Math.min(1,(o.m*1.5-p[7]*.5)));e=e*e*(3-2*e);
+  var a=p[3]+(p[0]-p[3])*e,b=p[4]+(p[1]-p[4])*e,c=p[5]+(p[2]-p[5])*e;
+  a+=.007*Math.sin(o.t+p[8]*50);b+=.007*Math.cos(o.t*1.2+p[9]*50);
+  var X=ca*a+sa*c,Z=-sa*a+ca*c,Y=cb*b-sb*Z,z=sb*b+cb*Z,f=4/(4-z);
+  var br=(.2+.8*Math.max(0,Math.min(1,(z+.8)/1.5)))*(.3+.7*e)*(.72+.28*Math.sin(o.t*2+p[8]*40)),g=p[6]*e;
+  if(k<2){var wv=Math.sin(a*3+b*4.2-o.t*2.2);if(wv>.86)br*=1.9}
+  if(fc&&near([p[0],p[1],p[2]],fc,.48))g=Math.max(g,.35+.65*o.fl);
+  if(k===1&&!p[6])br*=.42;
+  if(k===2&&!p[6]&&p[9]>.75)br*=1.2;
+  var s=(p[9]>.93?4.4:2.7)*f*(g>.3?1.2:1);
+  x.globalAlpha=Math.min(1,br*(g>.3?1.15:.95));x.drawImage(g>.3?GO:p[7]>.45?CY:BL,w/2+X*f*S-s/2,h/2-(Y*f+.02)*S-s/2,s,s)}
+ x.globalAlpha=1}
+var last=0,raf=0;
+function vis(o){return o.on&&(o.live||o.c.closest(".cb-scene").classList.contains("active"))}
+function loop(now){raf=0;var dt=Math.min(.05,(now-last)/1000||.016),go=false;last=now;L.forEach(function(o){if(!vis(o))return;var stop=o.f.classList.contains("mv-stop");if(stop&&o.m>.98&&o.done)return;if(!stop)go=true;draw(o,stop?.0:dt);o.done=true});if(!reduce&&L.some(function(o){return o.on}))raf=requestAnimationFrame(loop)}
+function kick(){if(!raf&&!reduce){last=performance.now();raf=requestAnimationFrame(loop)}}
+function still(){L.forEach(function(o){o.m=1;draw(o,0)})}
+size();L.forEach(function(o){if(!o.live)o.m=1});still();
+addEventListener("resize",function(){size();still();kick()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){size();still()});
+if("IntersectionObserver" in window)[kf,bf].forEach(function(f){new IntersectionObserver(function(e){var v=e[e.length-1].isIntersecting;L.forEach(function(o){if(o.f===f)o.on=v});if(v)kick()}).observe(f)});else{L.forEach(function(o){o.on=true});kick()}
+})();
+</script>
+
 </div></section>
 
 <section class="band" id="how" aria-labelledby="bhow-h"><div class="wrap">
