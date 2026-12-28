@@ -41,6 +41,8 @@
 @media (max-width:640px){.zb-form{grid-template-columns:1fr}}
 #qual-form{margin-top:16px}
 #qual-form[hidden],#zb [hidden]{display:none!important}
+.zb label.check{display:flex;margin-bottom:0}
+#zb-consent{flex:none;width:18px;height:18px}
 /* Form boxes: border clear enough to see (3:1 or better) */
 .zb-form input,.zb-form textarea,#qual-form input[type=text],#qual-form input[type=email],#qual-form select,#qual-form textarea,#qual-form input[type=checkbox]{border-color:rgba(150,172,222,.62)}
 .zb-form input:focus,.zb-form textarea:focus,#qual-form input:focus,#qual-form select:focus,#qual-form textarea:focus{border-color:var(--gold)}
@@ -93,7 +95,8 @@
       <div class="full"><label for="zb-fix">What outcome do you want? <span class="zb-req">*</span></label><textarea id="zb-fix" name="fix" maxlength="1000" placeholder="For example: every inquiry answered the same day, without adding staff" required></textarea></div>
       <div><label for="zb-phone">Phone (optional)</label><input id="zb-phone" name="phone" type="tel" autocomplete="tel"></div>
     </div>
-    <p class="zb-note" style="margin-top:14px">Please don't include patient, customer or employee personal information. We use these details only to prepare for and arrange your strategy call. See our <a href="/privacy">privacy notice</a>.</p>
+    <p class="zb-note" style="margin-top:14px">Please don't include patient, customer or employee personal information.</p>
+    <label class="check" for="zb-consent" style="margin-top:14px"><input type="checkbox" id="zb-consent" name="consent" required><span>I agree that Zarix AI may use these details to arrange my call and contact me about it. See our <a href="/privacy">privacy notice</a>. <span class="zb-req">*</span></span></label>
     <div class="cta-row" style="margin-top:16px"><button class="btn btn-gold" type="submit" id="zb-submit">Book my free strategy call</button><button class="btn btn-ghost" type="button" id="zb-back">Change time</button></div>
     <p class="zb-msg" id="zb-msg" role="status"></p>
   </form>
@@ -227,6 +230,7 @@
     var data = { hp: val("hp"), name: val("name"), email: val("email"), business: val("business"), website: val("website"), fix: val("fix"), phone: val("phone"), slot: chosen, tz: localTZ };
     if (!data.name.trim() || !data.business.trim() || !data.website.trim() || !data.fix.trim()) { msg.className = "zb-msg err"; msg.textContent = ERR.missing_fields; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email.trim())) { msg.className = "zb-msg err"; msg.textContent = ERR.bad_email; return; }
+    if (!$("zb-consent").checked) { msg.className = "zb-msg err"; msg.textContent = "Please tick the box to say we may use these details for your call."; $("zb-consent").focus(); return; }
     var btn = $("zb-submit"); btn.disabled = true; btn.textContent = "Booking…"; msg.className = "zb-msg"; msg.textContent = "";
     fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data) })
       .then(function (r) { return r.json(); })
