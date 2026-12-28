@@ -240,11 +240,11 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(size);
 <figcaption>Choose a brain to see what goes in, and what your team can ask it.</figcaption>
 </figure>
 <style>
-.kf-core,.bv-mid{position:relative}
+.kf-core,.bv-mid{position:relative}.bv-mid{grid-template-columns:minmax(0,1fr)}
 .lb-box{position:relative;display:block;width:100%;max-width:300px;margin-inline:auto}
 .lb-box>svg{visibility:hidden;display:block;margin-inline:auto}
 .lb-box canvas{position:absolute;left:50%;top:50%;width:132%;aspect-ratio:1/.92;transform:translate(-50%,-50%);pointer-events:none}
-.bv-mid .lb-box{width:250px;max-width:100%;aspect-ratio:1.22/1}.bv-mid .lb-box>svg{position:absolute;inset:0;margin:auto}.bv-mid .lb-box canvas{width:100%;aspect-ratio:auto;height:100%}
+.bv-mid .lb-box{width:250px;max-width:100%;min-width:0;aspect-ratio:1.22/1}.bv-mid .lb-box>svg{position:absolute;inset:0;margin:auto}.bv-mid .lb-box canvas{width:100%;aspect-ratio:auto;height:100%}
 @media (max-width:700px){.bv-mid .lb-box{width:210px}}
 .kf-core>.lb-box~*{position:relative;z-index:2}
 </style>
