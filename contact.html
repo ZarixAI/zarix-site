@@ -261,7 +261,7 @@
     var now = want.value === "Learning AI for myself";
     if (now === own) return;
     own = now;
-    if (own) { kept = [biz.value, web.value]; biz.value = "Individual"; web.value = "None"; }
+    if (own) { kept = [biz.value, web.value]; biz.value = ""; web.value = ""; }
     else { biz.value = kept[0]; web.value = kept[1]; }
     [biz, web].forEach(function (f) { f.required = !own; f.parentNode.hidden = own; });
     mail.nodeValue = own ? "Email " : "Work email ";
